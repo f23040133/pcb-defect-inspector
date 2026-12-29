@@ -9,3 +9,7 @@ data/processed/
 .coverage
 htmlcov/
 .DS_Store
+firmware/**/config.h
+*.onnx
+models/
+data/exported/

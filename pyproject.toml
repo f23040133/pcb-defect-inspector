@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pcb-defect-inspector"
-version = "0.1.0"
-description = "Synthetic PCB generation and computer-vision defect inspection"
+version = "0.9.0"
+description = "PCB defect generation, anomaly detection, benchmarking, dashboard, API, and edge deployment"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [
@@ -14,6 +14,20 @@ authors = [
 dependencies = [
   "numpy>=1.24",
   "Pillow>=10.0",
+]
+
+[project.optional-dependencies]
+api = ["fastapi>=0.110", "uvicorn>=0.29", "python-multipart>=0.0.9"]
+onnx = ["onnx>=1.16", "onnxruntime>=1.18"]
+vit = ["torch>=2.2", "timm>=0.9"]
+all = [
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "python-multipart>=0.0.9",
+  "onnx>=1.16",
+  "onnxruntime>=1.18",
+  "torch>=2.2",
+  "timm>=0.9",
 ]
 
 [project.scripts]

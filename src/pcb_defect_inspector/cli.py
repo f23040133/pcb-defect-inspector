@@ -9,8 +9,13 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from .benchmark import benchmark_latency, benchmark_models, create_failure_gallery, robustness_benchmark
+from .dashboard import generate_dashboard, load_json
+from .dataset import export_synthetic_dataset, validate_real_dataset
 from .detector import inspect_against_reference, inspect_image
 from .evaluation import evaluate_synthetic
+from .models import build_baselines
+from .onnx_export import export_reference_detector_onnx
 from .synthetic import DEFECT_TYPES, generate_pcb
 from .visualize import create_overlay
 
@@ -33,11 +38,11 @@ def _load_image(path: Path) -> np.ndarray:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pcb-inspector",
-        description="Generate and inspect synthetic printed circuit boards.",
+        description="Generate, inspect, benchmark, and deploy PCB defect inspection.",
     )
-    subparsers = parser.add_subparsers(dest="command", required=True)
+    sub = parser.add_subparsers(dest="command", required=True)
 
-    generate = subparsers.add_parser("generate", help="Generate a synthetic PCB")
+    generate = sub.add_parser("generate", help="Generate a synthetic PCB")
     generate.add_argument("--seed", type=int, default=42)
     generate.add_argument("--width", type=int, default=640)
     generate.add_argument("--height", type=int, default=480)
@@ -45,61 +50,98 @@ def build_parser() -> argparse.ArgumentParser:
     generate.add_argument("--output", type=Path, required=True)
     generate.add_argument("--mask", type=Path, default=None)
 
-    inspect = subparsers.add_parser("inspect", help="Inspect a PCB image")
+    inspect = sub.add_parser("inspect", help="Inspect a PCB image")
     inspect.add_argument("--image", type=Path, required=True)
     inspect.add_argument("--reference", type=Path, default=None)
     inspect.add_argument("--threshold", type=float, default=0.18)
     inspect.add_argument("--overlay", type=Path, default=None)
     inspect.add_argument("--report", type=Path, default=None)
 
-    evaluate = subparsers.add_parser(
-        "evaluate", help="Run the synthetic reference-based benchmark"
-    )
+    evaluate = sub.add_parser("evaluate", help="Run the synthetic reference benchmark")
     evaluate.add_argument("--samples-per-defect", type=int, default=10)
     evaluate.add_argument("--seed-start", type=int, default=1000)
     evaluate.add_argument("--threshold", type=float, default=0.18)
     evaluate.add_argument("--output", type=Path, default=None)
+
+    export_dataset = sub.add_parser("export-dataset", help="Export COCO/YOLO synthetic data")
+    export_dataset.add_argument("--output", type=Path, required=True)
+    export_dataset.add_argument("--train-per-class", type=int, default=40)
+    export_dataset.add_argument("--validation-per-class", type=int, default=10)
+    export_dataset.add_argument("--test-per-class", type=int, default=10)
+    export_dataset.add_argument("--seed-start", type=int, default=10_000)
+    export_dataset.add_argument("--width", type=int, default=640)
+    export_dataset.add_argument("--height", type=int, default=480)
+
+    validate = sub.add_parser("validate-dataset", help="Validate a real PCB dataset")
+    validate.add_argument("--root", type=Path, required=True)
+    validate.add_argument("--output", type=Path, default=None)
+
+    models = sub.add_parser("benchmark-models", help="Compare normal-only baselines")
+    models.add_argument("--train-normal", type=int, default=12)
+    models.add_argument("--test-per-class", type=int, default=8)
+    models.add_argument("--seed-start", type=int, default=30_000)
+    models.add_argument("--width", type=int, default=320)
+    models.add_argument("--height", type=int, default=240)
+    models.add_argument("--output", type=Path, default=None)
+
+    robustness = sub.add_parser("robustness", help="Benchmark camera perturbations")
+    robustness.add_argument("--samples-per-defect", type=int, default=6)
+    robustness.add_argument("--seed-start", type=int, default=40_000)
+    robustness.add_argument("--output", type=Path, default=None)
+
+    gallery = sub.add_parser("failure-gallery", help="Create worst-case contact sheet")
+    gallery.add_argument("--output", type=Path, required=True)
+    gallery.add_argument("--samples-per-defect", type=int, default=8)
+
+    latency = sub.add_parser("latency", help="Measure latency on this device")
+    latency.add_argument("--repeats", type=int, default=30)
+    latency.add_argument("--output", type=Path, default=None)
+
+    dashboard = sub.add_parser("dashboard", help="Generate HTML dashboard")
+    dashboard.add_argument("--output", type=Path, required=True)
+    dashboard.add_argument("--model-benchmark", type=Path, default=None)
+    dashboard.add_argument("--robustness", type=Path, default=None)
+    dashboard.add_argument("--overlay", type=Path, default=None)
+    dashboard.add_argument("--failure-gallery", type=Path, default=None)
+
+    onnx = sub.add_parser("export-onnx", help="Export reference detector to ONNX")
+    onnx.add_argument("--output", type=Path, required=True)
     return parser
+
+
+def _latency_report(repeats: int) -> dict[str, object]:
+    reference = generate_pcb(seed=777, width=320, height=240)
+    defective = generate_pcb(seed=777, width=320, height=240, defect="scratch")
+    train = [generate_pcb(seed=800 + i, width=320, height=240).image for i in range(8)]
+    functions = {
+        "reference_difference": lambda: inspect_against_reference(defective.image, reference.image)
+    }
+    for name, model in build_baselines().items():
+        model.fit(train)
+        functions[name] = lambda fitted=model: fitted.inspect(defective.image)
+    return benchmark_latency(functions, repeats=repeats)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
     if args.command == "generate":
-        sample = generate_pcb(
-            seed=args.seed,
-            width=args.width,
-            height=args.height,
-            defect=args.defect,
-        )
+        sample = generate_pcb(seed=args.seed, width=args.width, height=args.height, defect=args.defect)
         _save_image(sample.image, args.output)
         if args.mask is not None:
             _save_image(sample.mask, args.mask)
-        print(
-            json.dumps(
-                {
-                    "output": str(args.output),
-                    "mask": str(args.mask) if args.mask else None,
-                    "defect_type": sample.defect_type,
-                    "seed": sample.seed,
-                    **sample.metadata,
-                },
-                indent=2,
-            )
-        )
+        print(json.dumps({"output": str(args.output), "mask": str(args.mask) if args.mask else None,
+                          "defect_type": sample.defect_type, "seed": sample.seed, **sample.metadata}, indent=2))
         return 0
 
     if args.command == "inspect":
         image = _load_image(args.image)
         if args.reference is not None:
-            result = inspect_against_reference(
-                image, _load_image(args.reference), threshold=args.threshold
-            )
+            result = inspect_against_reference(image, _load_image(args.reference), threshold=args.threshold)
             method = "reference-difference"
         else:
             result = inspect_image(image, threshold=max(args.threshold, 0.42))
             method = "local-contrast-exploratory"
-
         report = {"method": method, **result.to_dict()}
         if args.overlay is not None:
             _save_image(create_overlay(image, result), args.overlay)
@@ -110,14 +152,69 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "evaluate":
-        report = evaluate_synthetic(
-            samples_per_defect=args.samples_per_defect,
-            seed_start=args.seed_start,
-            threshold=args.threshold,
-        )
-        if args.output is not None:
+        report = evaluate_synthetic(args.samples_per_defect, args.seed_start, args.threshold)
+        if args.output:
             _save_json(report, args.output)
         print(json.dumps(report, indent=2))
+        return 0
+
+    if args.command == "export-dataset":
+        report = export_synthetic_dataset(
+            args.output,
+            samples_per_class={"train": args.train_per_class,
+                               "validation": args.validation_per_class,
+                               "test": args.test_per_class},
+            seed_start=args.seed_start, width=args.width, height=args.height,
+        )
+        print(json.dumps(report, indent=2))
+        return 0
+
+    if args.command == "validate-dataset":
+        report = validate_real_dataset(args.root)
+        if args.output:
+            _save_json(report, args.output)
+        print(json.dumps(report, indent=2))
+        return 0 if report["valid"] else 2
+
+    if args.command == "benchmark-models":
+        report = benchmark_models(args.train_normal, args.test_per_class, args.seed_start,
+                                  args.width, args.height)
+        if args.output:
+            _save_json(report, args.output)
+        print(json.dumps(report, indent=2))
+        return 0
+
+    if args.command == "robustness":
+        report = robustness_benchmark(args.samples_per_defect, args.seed_start)
+        if args.output:
+            _save_json(report, args.output)
+        print(json.dumps(report, indent=2))
+        return 0
+
+    if args.command == "failure-gallery":
+        print(json.dumps(create_failure_gallery(args.output, args.samples_per_defect), indent=2))
+        return 0
+
+    if args.command == "latency":
+        report = _latency_report(args.repeats)
+        if args.output:
+            _save_json(report, args.output)
+        print(json.dumps(report, indent=2))
+        return 0
+
+    if args.command == "dashboard":
+        output = generate_dashboard(
+            args.output,
+            model_benchmark=load_json(args.model_benchmark),
+            robustness=load_json(args.robustness),
+            overlay_path=args.overlay,
+            failure_gallery_path=args.failure_gallery,
+        )
+        print(json.dumps({"dashboard": str(output)}, indent=2))
+        return 0
+
+    if args.command == "export-onnx":
+        print(json.dumps({"onnx_model": str(export_reference_detector_onnx(args.output))}, indent=2))
         return 0
 
     raise AssertionError(f"Unhandled command: {args.command}")

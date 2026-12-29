@@ -49,9 +49,11 @@ def _board_background(rng: np.random.Generator, width: int, height: int) -> Imag
 
     base = np.zeros((height, width, 3), dtype=np.float32)
     vertical = np.linspace(0, 14, height, dtype=np.float32)[:, None]
-    base[..., 0] = 18 + vertical * 0.25
-    base[..., 1] = 92 + vertical
-    base[..., 2] = 58 + vertical * 0.45
+    horizontal = np.linspace(-5, 7, width, dtype=np.float32)[None, :]
+    lighting = vertical + horizontal
+    base[..., 0] = 18 + lighting * 0.25
+    base[..., 1] = 92 + lighting
+    base[..., 2] = 58 + lighting * 0.45
     noise = rng.normal(0, 2.2, size=(height, width, 1))
     image = np.clip(base + noise, 0, 255).astype(np.uint8)
     return Image.fromarray(image, mode="RGB")
@@ -129,6 +131,48 @@ def _draw_traces(
             width=2,
         )
         draw.ellipse([cx - 3, cy - 3, cx + 3, cy + 3], fill=pad_color)
+
+
+def _draw_vias_and_silkscreen(
+    draw: ImageDraw.ImageDraw,
+    rng: np.random.Generator,
+    width: int,
+    height: int,
+    components: list[_Component],
+) -> None:
+    """Add vias, fiducials, test points, and silkscreen markings."""
+
+    via_outer = (184, 154, 82)
+    via_inner = (24, 74, 50)
+    for _ in range(90):
+        x = int(rng.integers(22, width - 22))
+        y = int(rng.integers(22, height - 22))
+        radius = int(rng.integers(3, 6))
+        draw.ellipse([x - radius, y - radius, x + radius, y + radius], fill=via_outer)
+        draw.ellipse([x - 2, y - 2, x + 2, y + 2], fill=via_inner)
+
+    silkscreen = (232, 238, 226)
+    for component in components:
+        draw.rectangle(
+            [
+                component.x - 7,
+                component.y - 12,
+                component.x + component.width + 7,
+                component.y + component.height + 12,
+            ],
+            outline=silkscreen,
+            width=1,
+        )
+        draw.text(
+            (component.x - 5, component.y + component.height + 14),
+            component.label,
+            fill=silkscreen,
+        )
+    draw.text((22, height - 24), "MYAN-PCB  REV A", fill=silkscreen)
+    draw.text((width - 112, 16), "J1  PWR  GND", fill=silkscreen)
+    for x, y in [(52, 52), (width - 52, 52), (52, height - 52)]:
+        draw.ellipse([x - 7, y - 7, x + 7, y + 7], outline=silkscreen, width=2)
+        draw.ellipse([x - 2, y - 2, x + 2, y + 2], fill=(220, 220, 220))
 
 
 def _draw_component(draw: ImageDraw.ImageDraw, component: _Component) -> None:
@@ -228,6 +272,7 @@ def generate_pcb(
     burn_radius = int(rng.integers(24, 48))
 
     _draw_traces(draw, rng, width, height, components)
+    _draw_vias_and_silkscreen(draw, rng, width, height, components)
     draw.rounded_rectangle(
         [8, 8, width - 9, height - 9], radius=12, outline=(13, 70, 44), width=4
     )

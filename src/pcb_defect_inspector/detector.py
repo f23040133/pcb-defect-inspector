@@ -69,7 +69,7 @@ def _box_blur(values: np.ndarray, radius: int = 2) -> np.ndarray:
     return blur_axis(blur_axis(values, axis=0), axis=1)
 
 
-def _connected_boxes(
+def connected_boxes(
     binary: np.ndarray,
     heatmap: np.ndarray,
     min_area: int = 40,
@@ -123,7 +123,7 @@ def _connected_boxes(
     return boxes[:max_boxes]
 
 
-def _topk_score(heatmap: np.ndarray, k: int = 256) -> float:
+def topk_score(heatmap: np.ndarray, k: int = 256) -> float:
     flat = heatmap.ravel()
     count = min(k, flat.size)
     strongest = np.partition(flat, flat.size - count)[-count:]
@@ -152,8 +152,8 @@ def inspect_against_reference(
 
     difference = np.sqrt(np.mean((inspected - expected) ** 2, axis=2))
     heatmap = np.clip(_box_blur(difference, radius=2) * 1.8, 0, 1)
-    score = _topk_score(heatmap)
-    boxes = _connected_boxes(heatmap >= threshold, heatmap)
+    score = topk_score(heatmap)
+    boxes = connected_boxes(heatmap >= threshold, heatmap)
     verdict = "defect" if boxes and score >= threshold else "normal"
     return InspectionResult(
         score=score,
@@ -176,8 +176,8 @@ def inspect_image(image: np.ndarray, threshold: float = 0.42) -> InspectionResul
     luminance = rgb.mean(axis=2)
     local_mean = _box_blur(luminance, radius=7)
     heatmap = np.clip(np.abs(luminance - local_mean) * 3.2, 0, 1)
-    score = _topk_score(heatmap)
-    boxes = _connected_boxes(heatmap >= threshold, heatmap, min_area=80)
+    score = topk_score(heatmap)
+    boxes = connected_boxes(heatmap >= threshold, heatmap, min_area=80)
     verdict = "review" if boxes and score >= threshold else "normal"
     return InspectionResult(
         score=score,
@@ -186,3 +186,8 @@ def inspect_image(image: np.ndarray, threshold: float = 0.42) -> InspectionResul
         boxes=boxes,
         threshold=threshold,
     )
+
+
+# Backwards-compatible private aliases for early project code.
+_connected_boxes = connected_boxes
+_topk_score = topk_score
