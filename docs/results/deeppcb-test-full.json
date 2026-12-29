@@ -1,0 +1,80 @@
+{
+  "benchmark": "DeepPCB reference-difference",
+  "dataset": "DeepPCB",
+  "split": "test",
+  "samples": 500,
+  "ground_truth_boxes": 3140,
+  "threshold": 0.18,
+  "alignment": true,
+  "box_method": "peak",
+  "peak_threshold": 0.95,
+  "box_size": 48,
+  "suppression_radius": 48,
+  "max_boxes": 20,
+  "image_detection_rate": 1.0,
+  "mean_score": 0.99892,
+  "box_metrics": {
+    "iou_0.33": {
+      "true_positives": 2535,
+      "false_positives": 2654,
+      "false_negatives": 605,
+      "precision": 0.488533,
+      "recall": 0.807325,
+      "f1": 0.608717
+    },
+    "iou_0.50": {
+      "true_positives": 1442,
+      "false_positives": 3747,
+      "false_negatives": 1698,
+      "precision": 0.277896,
+      "recall": 0.459236,
+      "f1": 0.34626
+    }
+  },
+  "per_class_recall_iou_0.33": {
+    "copper": {
+      "matched": 414,
+      "total": 464,
+      "recall": 0.892241
+    },
+    "mousebite": {
+      "matched": 437,
+      "total": 586,
+      "recall": 0.745734
+    },
+    "open": {
+      "matched": 554,
+      "total": 659,
+      "recall": 0.840668
+    },
+    "pin-hole": {
+      "matched": 338,
+      "total": 470,
+      "recall": 0.719149
+    },
+    "short": {
+      "matched": 430,
+      "total": 478,
+      "recall": 0.899582
+    },
+    "spur": {
+      "matched": 362,
+      "total": 483,
+      "recall": 0.749482
+    }
+  },
+  "box_mask_pixel_metrics": {
+    "precision": 0.122167,
+    "recall": 0.243087,
+    "f1": 0.13746,
+    "iou": 0.075372
+  },
+  "latency_ms_per_image": 252.864,
+  "limitations": [
+    "DeepPCB is research-use data and is not redistributed with this project.",
+    "Many DeepPCB defects were artificially added to real PCB imagery.",
+    "The detector is class-agnostic; this is not the official class-aware mAP protocol.",
+    "Pixel metrics use filled annotation boxes, not true defect masks.",
+    "All benchmark images contain defects, so this run does not estimate normal-board false-positive rate."
+  ]
+}

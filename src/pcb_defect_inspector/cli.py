@@ -91,6 +91,12 @@ def build_parser() -> argparse.ArgumentParser:
     deeppcb.add_argument("--split", choices=["train", "trainval", "test", "all"], default="test")
     deeppcb.add_argument("--limit", type=int, default=None)
     deeppcb.add_argument("--threshold", type=float, default=0.18)
+    deeppcb.add_argument("--no-align", action="store_true")
+    deeppcb.add_argument("--box-method", choices=["peak", "connected"], default="peak")
+    deeppcb.add_argument("--peak-threshold", type=float, default=0.95)
+    deeppcb.add_argument("--box-size", type=int, default=48)
+    deeppcb.add_argument("--suppression-radius", type=int, default=48)
+    deeppcb.add_argument("--max-boxes", type=int, default=20)
     deeppcb.add_argument("--output", type=Path, default=None)
 
     robustness = sub.add_parser("robustness", help="Benchmark camera perturbations")
@@ -201,7 +207,16 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "benchmark-deeppcb":
         report = benchmark_deeppcb(
-            args.root, split=args.split, limit=args.limit, threshold=args.threshold
+            args.root,
+            split=args.split,
+            limit=args.limit,
+            threshold=args.threshold,
+            align=not args.no_align,
+            box_method=args.box_method,
+            peak_threshold=args.peak_threshold,
+            box_size=args.box_size,
+            suppression_radius=args.suppression_radius,
+            max_boxes=args.max_boxes,
         )
         if args.output:
             _save_json(report, args.output)

@@ -71,3 +71,17 @@ The first benchmark uses perfectly aligned synthetic reference/defect pairs. It 
 ### Remaining evidence gap
 
 Real PCB photographs, Raspberry Pi measurements, and ESP32-CAM hardware validation are still required before a v1.0.0 claim.
+
+
+## 2026-12-30 — DeepPCB public-data benchmark
+
+- Added a DeepPCB loader for aligned template/test pairs and six-class box
+  annotations. Dataset images are not redistributed.
+- Connected-component boxes merged long trace edges and performed poorly.
+- Added phase-correlation alignment and local-mean-ranked peak boxes.
+- Parameters were selected on 200 trainval images (F1 0.696 at IoU 0.33),
+  then frozen for the official 500-image test split.
+- Full test result: precision 0.489, recall 0.807, F1 0.609 at IoU 0.33;
+  precision 0.278, recall 0.459, F1 0.346 at IoU 0.50.
+- Next modelling step: learned features/classification to reduce false
+  positives and enable class-aware evaluation.

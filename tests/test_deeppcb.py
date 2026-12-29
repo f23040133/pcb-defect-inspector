@@ -22,12 +22,12 @@ class DeepPCBTests(unittest.TestCase):
         annotations.mkdir(parents=True)
         template = np.full((120, 160, 3), 240, dtype=np.uint8)
         tested = template.copy()
-        tested[40:65, 60:95] = 20
+        tested[40:88, 60:108] = 20
         Image.fromarray(template).save(images / "00001000_temp.jpg")
         Image.fromarray(tested).save(images / "00001000_test.jpg")
-        (annotations / "00001000.txt").write_text("60,40,94,64,2\n", encoding="utf-8")
+        (annotations / "00001000.txt").write_text("60,40,107,87,2\n", encoding="utf-8")
         (data / "test.txt").write_text(
-            "group00001/00001/00001000_test.jpg\n", encoding="utf-8"
+            "group00001/00001/00001000.jpg\n", encoding="utf-8"
         )
         return root
 

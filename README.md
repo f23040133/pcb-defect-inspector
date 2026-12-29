@@ -4,7 +4,7 @@
 
 PCB Defect Inspector is an original project by [Myan Uddin](https://github.com/f23040133), connecting industrial visual anomaly detection with embedded systems and PCB design. It provides a complete software loop: synthetic defect generation, dataset export, anomaly localization, normal-only baselines, robustness analysis, browser web inspector, dashboard, API, ONNX export, latency benchmarking, and an ESP32-CAM capture client.
 
-> **Current status:** `v0.9.1` software-complete release with browser image testing. Real-board validation and physical Raspberry Pi/ESP32 measurements remain pending because they require Myan's hardware and consented PCB photographs. Synthetic results are never presented as factory performance.
+> **Current status:** `v0.9.1` software-complete release with browser image testing, plus an unreleased DeepPCB public-data benchmark. On the official 500-image DeepPCB test split, the classical reference baseline reached class-agnostic box precision 0.489, recall 0.807, and F1 0.609 at IoU 0.33. Physical Raspberry Pi/ESP32 validation and Myan's own consented PCB photographs remain pending. Synthetic and DeepPCB results are not factory-performance claims.
 
 ![Synthetic scratch defect localized by the reference detector](assets/demo-overlay.png)
 

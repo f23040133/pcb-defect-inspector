@@ -16,6 +16,7 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
+from .alignment import align_to_reference
 from .detector import inspect_against_reference
 from .metrics import pixel_metrics
 
@@ -106,6 +107,9 @@ def _matches_split(sample_id: str, test_image: Path, root: Path, tokens: set[str
         test_image.name,
         test_image.stem,
         relative,
+        relative.replace("_test.jpg", ".jpg"),
+        relative.replace("_test.jpeg", ".jpeg"),
+        relative.replace("_test.png", ".png"),
         relative.removesuffix("_test.jpg"),
         relative.removesuffix("_test.jpeg"),
         relative.removesuffix("_test.png"),
@@ -224,12 +228,77 @@ def _precision_recall_f1(tp: int, fp: int, fn: int) -> dict[str, float]:
     }
 
 
+def peak_boxes(
+    heatmap: np.ndarray,
+    *,
+    peak_threshold: float = 0.95,
+    box_size: int = 48,
+    suppression_radius: int = 48,
+    max_boxes: int = 20,
+) -> list[dict[str, int | float]]:
+    """Extract fixed-size boxes around separated heatmap peaks.
+
+    Connected components on binarised DeepPCB images often merge long trace
+    edges into oversized boxes. Peak extraction with spatial suppression is a
+    transparent classical alternative; its parameters were selected on the
+    trainval split, not the test split.
+    """
+
+    original = np.asarray(heatmap, dtype=np.float32)
+    # Rank peaks by local mean so a flat saturated defect plateau selects a
+    # central point rather than its first corner pixel.
+    radius = max(4, box_size // 4)
+    padded = np.pad(original, radius, mode="edge")
+    integral = np.cumsum(np.cumsum(padded, axis=0), axis=1)
+    integral = np.pad(integral, ((1, 0), (1, 0)), mode="constant")
+    window = 2 * radius + 1
+    local_sum = (
+        integral[window:, window:]
+        - integral[:-window, window:]
+        - integral[window:, :-window]
+        + integral[:-window, :-window]
+    )
+    work = (local_sum / (window * window)).astype(np.float32)
+    boxes: list[dict[str, int | float]] = []
+    half = box_size // 2
+    attempts = 0
+    while len(boxes) < max_boxes and attempts < max_boxes * 50:
+        attempts += 1
+        y, x = np.unravel_index(int(np.argmax(work)), work.shape)
+        if float(work[y, x]) <= 0:
+            break
+        peak = float(original[y, x])
+        if peak < peak_threshold:
+            work[max(0, y - 2) : y + 3, max(0, x - 2) : x + 3] = 0
+            continue
+        boxes.append(
+            {
+                "x_min": max(0, int(x) - half),
+                "y_min": max(0, int(y) - half),
+                "x_max": min(work.shape[1] - 1, int(x) + half),
+                "y_max": min(work.shape[0] - 1, int(y) + half),
+                "peak_score": round(peak, 6),
+            }
+        )
+        work[
+            max(0, y - suppression_radius) : y + suppression_radius + 1,
+            max(0, x - suppression_radius) : x + suppression_radius + 1,
+        ] = 0
+    return boxes
+
+
 def benchmark_deeppcb(
     root: Path,
     *,
     split: str = "test",
     limit: int | None = None,
     threshold: float = 0.18,
+    align: bool = True,
+    box_method: str = "peak",
+    peak_threshold: float = 0.95,
+    box_size: int = 48,
+    suppression_radius: int = 48,
+    max_boxes: int = 20,
 ) -> dict[str, Any]:
     """Benchmark the reference detector on a local DeepPCB copy.
 
@@ -256,15 +325,29 @@ def benchmark_deeppcb(
                 ),
                 dtype=np.uint8,
             )
+        if align:
+            image, _shift = align_to_reference(image, template)
         result = inspect_against_reference(image, template, threshold=threshold)
+        if box_method == "peak":
+            predicted_boxes = peak_boxes(
+                result.heatmap,
+                peak_threshold=peak_threshold,
+                box_size=box_size,
+                suppression_radius=suppression_radius,
+                max_boxes=max_boxes,
+            )
+        elif box_method == "connected":
+            predicted_boxes = result.boxes
+        else:
+            raise ValueError("box_method must be 'peak' or 'connected'")
         scores.append(result.score)
-        if result.verdict == "defect":
+        if predicted_boxes and result.score >= threshold:
             detected_images += 1
 
         for iou_threshold, counts in totals.items():
-            tp, matched = _match_boxes(result.boxes, sample.boxes, iou_threshold)
+            tp, matched = _match_boxes(predicted_boxes, sample.boxes, iou_threshold)
             counts[0] += tp
-            counts[1] += len(result.boxes) - tp
+            counts[1] += len(predicted_boxes) - tp
             counts[2] += len(sample.boxes) - tp
             if iou_threshold == 0.33:
                 for index, truth in enumerate(sample.boxes):
@@ -289,6 +372,12 @@ def benchmark_deeppcb(
         "samples": len(samples),
         "ground_truth_boxes": sum(len(sample.boxes) for sample in samples),
         "threshold": threshold,
+        "alignment": align,
+        "box_method": box_method,
+        "peak_threshold": peak_threshold if box_method == "peak" else None,
+        "box_size": box_size if box_method == "peak" else None,
+        "suppression_radius": suppression_radius if box_method == "peak" else None,
+        "max_boxes": max_boxes if box_method == "peak" else None,
         "image_detection_rate": round(detected_images / len(samples), 6),
         "mean_score": round(float(np.mean(scores)), 6),
         "box_metrics": {
