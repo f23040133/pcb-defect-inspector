@@ -99,7 +99,15 @@ The reference detector detected 40/40 defective synthetic boards with 0/10 norma
 
 ## Web image test
 
-Install the web dependencies and start the local inspector:
+Run it with Docker:
+
+```bash
+docker compose up --build
+```
+
+Then open <http://127.0.0.1:8000/>.
+
+Or install the web dependencies and start the local inspector:
 
 ```bash
 pip install -e '.[api]'
@@ -164,4 +172,4 @@ This project extends Myan's work on industrial visual anomaly detection and Visi
 
 ## License
 
-A license will be selected before external contributions are invited.
+This project is released under the [MIT License](LICENSE).

@@ -7,6 +7,16 @@ pip install -e .
 pcb-inspector inspect --image board.png --reference reference.png --overlay overlay.png
 ```
 
+## Docker
+
+```bash
+docker compose up --build
+```
+
+Open <http://127.0.0.1:8000/>. Compose binds the service to localhost only,
+runs the container with a read-only filesystem, and drops privilege escalation.
+Stop it with `docker compose down`.
+
 ## Browser web inspector
 
 ```bash

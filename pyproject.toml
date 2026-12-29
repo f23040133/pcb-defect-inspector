@@ -5,7 +5,8 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pcb-defect-inspector"
 version = "0.9.1"
-description = "PCB defect generation, anomaly detection, benchmarking, dashboard, API, and edge deployment"
+description = "PCB defect generation, anomaly detection, benchmarking, web inspection, API, and edge deployment"
+license = { text = "MIT" }
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [
@@ -29,6 +30,11 @@ all = [
   "torch>=2.2",
   "timm>=0.9",
 ]
+
+[project.urls]
+Homepage = "https://github.com/f23040133/pcb-defect-inspector"
+Repository = "https://github.com/f23040133/pcb-defect-inspector"
+Issues = "https://github.com/f23040133/pcb-defect-inspector/issues"
 
 [project.scripts]
 pcb-inspector = "pcb_defect_inspector.cli:main"

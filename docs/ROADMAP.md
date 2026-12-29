@@ -35,6 +35,8 @@
 
 - [x] Interactive web dashboard
 - [x] FastAPI inference service
+- [x] Browser web inspector for image testing
+- [x] Docker and Docker Compose packaging
 - [x] ONNX export
 - [x] CPU latency benchmark
 - [x] Live conveyor / digital-twin simulation
@@ -50,7 +52,7 @@ These items require Myan's hardware and consented real PCB photographs; they are
 - [ ] Run the synthetic-to-real domain-gap study
 - [ ] Measure Raspberry Pi end-to-end latency
 - [ ] Validate ESP32-CAM capture and API workflow on hardware
-- [ ] Select a public license
+- [x] Select a public license (MIT)
 
 ## Working rhythm
 

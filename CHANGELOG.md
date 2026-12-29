@@ -11,6 +11,7 @@ All notable changes to PCB Defect Inspector will be documented here.
 - Visual verdict, score, overlay, heatmap, bounding boxes, warnings, and latency
 - Upload validation, EXIF handling, in-memory processing, and security headers
 - `pcb-inspector serve` command and web-inspector tests
+- Dockerfile, Docker Compose packaging, and MIT licence
 
 ### Known limitations
 
