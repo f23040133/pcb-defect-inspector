@@ -30,6 +30,7 @@
 - [x] Annotation protocol and defect taxonomy
 - [x] Real-dataset validator with consent and board-leakage checks
 - [x] DeepPCB loader and benchmark protocol
+- [x] DeepPCB defect classifier false-positive filter
 - [x] Synthetic-to-real domain-gap study design
 
 ### Product and edge deployment

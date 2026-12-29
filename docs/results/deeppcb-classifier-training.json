@@ -1,0 +1,28 @@
+{
+  "model": "NumPy multinomial logistic regression on aligned crop difference features",
+  "train_images": 800,
+  "validation_images": 200,
+  "train_candidates": 14203,
+  "validation_candidates": 3387,
+  "feature_count": 210,
+  "classes": ["background", "open", "short", "mousebite", "spur", "copper", "pin-hole"],
+  "train_label_counts": {
+    "background": 4363,
+    "open": 1859,
+    "short": 1601,
+    "mousebite": 1843,
+    "spur": 1622,
+    "copper": 1486,
+    "pin-hole": 1429
+  },
+  "validation_accuracy": 0.845291,
+  "validation_background_accuracy": 0.865967,
+  "selected_keep_threshold": 0.7,
+  "validation_box_metrics_iou_0.33": {
+    "before_filter": {"precision": 0.5678, "recall": 0.8248, "f1": 0.6726},
+    "threshold_0.5": {"precision": 0.8931, "recall": 0.8168, "f1": 0.8533},
+    "threshold_0.7": {"precision": 0.9169, "recall": 0.8074, "f1": 0.8587},
+    "threshold_0.8": {"precision": 0.9286, "recall": 0.8009, "f1": 0.8600}
+  },
+  "threshold_note": "0.7 was selected on validation to retain more recall than 0.8 while keeping nearly the same F1. Official test images were not used for training or threshold selection."
+}

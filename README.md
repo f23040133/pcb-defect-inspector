@@ -28,6 +28,7 @@ PCB Defect Inspector is an original project by [Myan Uddin](https://github.com/f
 - CPU latency benchmark and ESP32-CAM firmware package
 - Real-dataset validator, annotation protocol, model card, and domain-gap study design
 - DeepPCB public-dataset loader and reference-detector benchmark protocol
+- NumPy defect classifier that filters false positives and predicts six DeepPCB classes
 
 ## Quick start
 
@@ -153,6 +154,8 @@ src/pcb_defect_inspector/
 ├── synthetic.py     # PCB and defect generation
 ├── dataset.py       # COCO/YOLO export and real-data validation
 ├── deeppcb.py       # DeepPCB loader and public-data benchmark
+├── classifier.py    # defect/background crop classifier
+├── deeppcb_classifier.py # classifier training and filtered benchmark
 ├── transforms.py    # augmentation and camera perturbations
 ├── alignment.py     # phase correlation and perspective correction
 ├── features.py      # patch descriptors and frozen ViT adapter

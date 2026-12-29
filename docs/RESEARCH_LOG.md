@@ -85,3 +85,7 @@ Real PCB photographs, Raspberry Pi measurements, and ESP32-CAM hardware validati
   precision 0.278, recall 0.459, F1 0.346 at IoU 0.50.
 - Next modelling step: learned features/classification to reduce false
   positives and enable class-aware evaluation.
+
+## 2026-12-30 — DeepPCB classifier filter
+
+Trained a dependency-light softmax crop classifier on 800 trainval images, calibrated on 200 held-out trainval images, and froze keep threshold 0.70 before official test evaluation. Test precision improved 0.489 → 0.872 and F1 0.609 → 0.827 at IoU 0.33, with recall 0.807 → 0.786. Next model comparison should use DINO PatchCore or another learned feature extractor; real-board validation remains open.

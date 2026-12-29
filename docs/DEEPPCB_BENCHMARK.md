@@ -76,3 +76,38 @@ class-aware mAP and production-level precision.
 - Benchmark images contain defects, so normal-board false-positive rate needs
   a separate normal-image protocol.
 - Results must be reported with the exact split, sample count, and threshold.
+
+## Defect classifier false-positive filter
+
+A NumPy-only multinomial logistic classifier was trained on aligned candidate crops from 800 DeepPCB trainval images and calibrated on the remaining deterministic 200-image trainval validation split. It predicts background plus the six DeepPCB defect classes from signed/absolute template-difference, gradient, spatial-bin, and heatmap features.
+
+- Training candidates: 14,203
+- Validation candidates: 3,387
+- Validation crop accuracy: 0.845
+- Selected keep threshold: 0.70 defect probability, chosen on validation
+- Validation box F1 at IoU 0.33: 0.673 before filtering, 0.859 after filtering
+
+Frozen official test result:
+
+| Method | Precision | Recall | F1 |
+|---|---:|---:|---:|
+| Reference peak boxes | 0.489 | 0.807 | 0.609 |
+| Reference + classifier filter | **0.872** | 0.786 | **0.827** |
+
+False-positive boxes fell from 2,654 to 362. Matched-box defect-class accuracy was 0.857. At IoU 0.50, F1 improved from 0.346 to 0.475. Latency was 306 ms/image in the development environment.
+
+Train and evaluate:
+
+```bash
+pcb-inspector train-deeppcb-classifier \
+  --root data/DeepPCB \
+  --output outputs/deeppcb-classifier.npz \
+  --report-output outputs/deeppcb-classifier-training.json
+pcb-inspector benchmark-deeppcb-classifier \
+  --root data/DeepPCB \
+  --model outputs/deeppcb-classifier.npz \
+  --split test --keep-threshold 0.7 \
+  --output outputs/deeppcb-classifier-test-full.json
+```
+
+The trained weights are not redistributed because they were derived from research-use DeepPCB data. Box metrics remain class-agnostic for direct comparison; this is not official class-aware mAP or factory performance.

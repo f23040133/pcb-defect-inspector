@@ -13,6 +13,7 @@ from .benchmark import benchmark_latency, benchmark_models, create_failure_galle
 from .dashboard import generate_dashboard, load_json
 from .dataset import export_synthetic_dataset, validate_real_dataset
 from .deeppcb import benchmark_deeppcb
+from .deeppcb_classifier import benchmark_deeppcb_classifier, train_deeppcb_classifier
 from .detector import inspect_against_reference, inspect_image
 from .evaluation import evaluate_synthetic
 from .models import build_baselines
@@ -98,6 +99,26 @@ def build_parser() -> argparse.ArgumentParser:
     deeppcb.add_argument("--suppression-radius", type=int, default=48)
     deeppcb.add_argument("--max-boxes", type=int, default=20)
     deeppcb.add_argument("--output", type=Path, default=None)
+
+    train_classifier = sub.add_parser(
+        "train-deeppcb-classifier", help="Train defect/false-positive classifier"
+    )
+    train_classifier.add_argument("--root", type=Path, required=True)
+    train_classifier.add_argument("--output", type=Path, required=True)
+    train_classifier.add_argument("--epochs", type=int, default=600)
+    train_classifier.add_argument("--report-output", type=Path, default=None)
+
+    classifier_benchmark = sub.add_parser(
+        "benchmark-deeppcb-classifier", help="Benchmark classifier-filtered DeepPCB boxes"
+    )
+    classifier_benchmark.add_argument("--root", type=Path, required=True)
+    classifier_benchmark.add_argument("--model", type=Path, required=True)
+    classifier_benchmark.add_argument(
+        "--split", choices=["train", "trainval", "test", "all"], default="test"
+    )
+    classifier_benchmark.add_argument("--limit", type=int, default=None)
+    classifier_benchmark.add_argument("--keep-threshold", type=float, default=0.5)
+    classifier_benchmark.add_argument("--output", type=Path, default=None)
 
     robustness = sub.add_parser("robustness", help="Benchmark camera perturbations")
     robustness.add_argument("--samples-per-defect", type=int, default=6)
@@ -217,6 +238,28 @@ def main(argv: list[str] | None = None) -> int:
             box_size=args.box_size,
             suppression_radius=args.suppression_radius,
             max_boxes=args.max_boxes,
+        )
+        if args.output:
+            _save_json(report, args.output)
+        print(json.dumps(report, indent=2))
+        return 0
+
+    if args.command == "train-deeppcb-classifier":
+        report = train_deeppcb_classifier(
+            args.root, args.output, epochs=args.epochs
+        )
+        if args.report_output:
+            _save_json(report, args.report_output)
+        print(json.dumps(report, indent=2))
+        return 0
+
+    if args.command == "benchmark-deeppcb-classifier":
+        report = benchmark_deeppcb_classifier(
+            args.root,
+            args.model,
+            split=args.split,
+            limit=args.limit,
+            keep_threshold=args.keep_threshold,
         )
         if args.output:
             _save_json(report, args.output)

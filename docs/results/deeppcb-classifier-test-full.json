@@ -1,0 +1,68 @@
+{
+  "benchmark": "DeepPCB reference + defect classifier",
+  "split": "test",
+  "samples": 500,
+  "ground_truth_boxes": 3140,
+  "candidate_boxes_before_filter": 5189,
+  "kept_boxes": 2830,
+  "keep_threshold": 0.7,
+  "image_detection_rate": 0.992,
+  "box_metrics": {
+    "iou_0.33": {
+      "true_positives": 2468,
+      "false_positives": 362,
+      "false_negatives": 672,
+      "precision": 0.872085,
+      "recall": 0.785987,
+      "f1": 0.826801
+    },
+    "iou_0.50": {
+      "true_positives": 1417,
+      "false_positives": 1413,
+      "false_negatives": 1723,
+      "precision": 0.500707,
+      "recall": 0.451274,
+      "f1": 0.474707
+    }
+  },
+  "matched_class_accuracy_iou_0.33": 0.857374,
+  "per_class_recall_iou_0.33": {
+    "copper": {
+      "matched": 412,
+      "total": 464,
+      "recall": 0.887931
+    },
+    "mousebite": {
+      "matched": 413,
+      "total": 586,
+      "recall": 0.704778
+    },
+    "open": {
+      "matched": 540,
+      "total": 659,
+      "recall": 0.819423
+    },
+    "pin-hole": {
+      "matched": 331,
+      "total": 470,
+      "recall": 0.704255
+    },
+    "short": {
+      "matched": 415,
+      "total": 478,
+      "recall": 0.868201
+    },
+    "spur": {
+      "matched": 357,
+      "total": 483,
+      "recall": 0.73913
+    }
+  },
+  "latency_ms_per_image": 306.289,
+  "limitations": [
+    "Classifier was trained only on DeepPCB trainval candidates and ground-truth-centred crops.",
+    "Box metrics remain class-agnostic for comparability with the classical baseline; matched class accuracy is reported separately.",
+    "DeepPCB is research-use data and is not redistributed with this project.",
+    "This is not factory performance or official class-aware mAP."
+  ]
+}
