@@ -40,6 +40,17 @@ PCB Defect Inspector will grow in small, verifiable milestones. Each milestone s
 - [ ] Live conveyor / digital-twin simulation
 - [ ] Model cards and deployment documentation
 
+## Next sprint — v0.2.0 dataset and robustness
+
+1. Versioned synthetic dataset export with train/validation/test splits
+2. COCO-style annotations and a dataset card
+3. Lighting, rotation, perspective, blur, and camera-noise augmentation
+4. Reference-misalignment robustness benchmark
+5. Failure-case gallery with reproducible seeds
+6. Updated benchmark report separating synthetic and real-world claims
+
+Exit criteria: a reviewer can generate the same dataset version, run the robustness benchmark, and reproduce the reported metrics from documented commands.
+
 ## Working rhythm
 
-The project is developed through meaningful increments: a feature, a test, an experiment, a visualization, or a documented research finding. Empty commits and artificial activity are intentionally avoided.
+The project is developed through meaningful increments: a feature, a test, an experiment, a visualization, or a documented research finding. Empty commits and artificial activity are intentionally avoided. Delivery follows the [project charter](PROJECT_CHARTER.md) and [quality gates](QUALITY_GATES.md).

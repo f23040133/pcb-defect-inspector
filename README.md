@@ -2,9 +2,9 @@
 
 **Computer-vision research and engineering for printed-circuit-board inspection.**
 
-PCB Defect Inspector is an original, evolving project by [Md Myan Uddin](https://github.com/f23040133), connecting industrial visual anomaly detection with embedded systems and PCB design. The long-term goal is a practical inspection pipeline that can generate controlled defects, localize anomalies, benchmark models, export them for edge deployment, and present results in a live dashboard.
+PCB Defect Inspector is an original, evolving project by [Myan Uddin](https://github.com/f23040133), connecting industrial visual anomaly detection with embedded systems and PCB design. The long-term goal is a practical inspection pipeline that can generate controlled defects, localize anomalies, benchmark models, export them for edge deployment, and present results in a live dashboard.
 
-> **Current status:** MVP foundation. The repository currently contains a deterministic synthetic PCB generator, a reference-based anomaly detector, visualization tools, a command-line interface, tests, and a synthetic evaluation harness. It does not yet claim real-world inspection accuracy.
+> **Current status:** `v0.1.0` MVP foundation. The repository currently contains a deterministic synthetic PCB generator, a reference-based anomaly detector, visualization tools, a command-line interface, tests, and a synthetic evaluation harness. It does not yet claim real-world inspection accuracy.
 
 ![Project architecture](assets/architecture.svg)
 
@@ -84,7 +84,7 @@ Synthetic results are treated only as pipeline sanity checks—not as evidence o
 - [ ] ONNX export and CPU/edge latency benchmarks
 - [ ] ESP32 camera / embedded inspection prototype
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for the staged plan and [docs/RESEARCH_LOG.md](docs/RESEARCH_LOG.md) for experiment notes.
+See the [project charter](docs/PROJECT_CHARTER.md), [roadmap](docs/ROADMAP.md), [quality gates](docs/QUALITY_GATES.md), and [research log](docs/RESEARCH_LOG.md) for the staged plan, delivery standards, and experiment notes.
 
 ## Project structure
 
@@ -102,7 +102,7 @@ assets/             # diagrams
 
 ## Research context
 
-This project extends Md's work on industrial visual anomaly detection and Vision Transformers into a concrete electronics-inspection setting. Planned comparisons include classical reference differencing, feature-memory methods such as PatchCore, and prototype-based approaches inspired by INP-Former.
+This project extends Myan's work on industrial visual anomaly detection and Vision Transformers into a concrete electronics-inspection setting. Planned comparisons include classical reference differencing, feature-memory methods such as PatchCore, and prototype-based approaches inspired by INP-Former.
 
 ## License
 

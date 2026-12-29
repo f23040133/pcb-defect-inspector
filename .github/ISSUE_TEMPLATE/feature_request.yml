@@ -1,0 +1,33 @@
+name: Feature or experiment request
+description: Propose a capability, dataset improvement, model baseline, or experiment
+title: "[Proposal] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or research question
+      description: What should become possible or better understood?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed approach
+      description: Describe the smallest useful implementation or experiment.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How will completion be tested or measured?
+    validations:
+      required: true
+  - type: textarea
+    id: limitations
+    attributes:
+      label: Limitations and risks
+      description: Note data, compute, licensing, privacy, or evaluation concerns.
+    validations:
+      required: false

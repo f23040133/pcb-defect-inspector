@@ -4,7 +4,7 @@
 
 ### Motivation
 
-Industrial anomaly detection is usually evaluated on generic textures and manufactured objects. PCB inspection adds a distinctive structure: traces, pads, repeated components, silkscreen, and electrically meaningful defects. This project connects that structure with Md Myan Uddin's research on industrial visual anomaly detection and his interest in embedded systems.
+Industrial anomaly detection is usually evaluated on generic textures and manufactured objects. PCB inspection adds a distinctive structure: traces, pads, repeated components, silkscreen, and electrically meaningful defects. This project connects that structure with Myan Uddin's research on industrial visual anomaly detection and his interest in embedded systems.
 
 ### Initial question
 
