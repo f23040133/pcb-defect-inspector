@@ -7,16 +7,34 @@ pip install -e .
 pcb-inspector inspect --image board.png --reference reference.png --overlay overlay.png
 ```
 
-## FastAPI service
+## Browser web inspector
 
 ```bash
 pip install -e '.[api]'
-uvicorn pcb_defect_inspector.api:app --host 0.0.0.0 --port 8000
-curl http://127.0.0.1:8000/health
-curl -F image=@board.png -F reference=@reference.png http://127.0.0.1:8000/inspect
+pcb-inspector serve --host 127.0.0.1 --port 8000
 ```
 
-The prototype API has no authentication. Run it only on a trusted network or place it behind an authenticated reverse proxy.
+Open <http://127.0.0.1:8000/>. Upload a test PCB image and, for the strongest
+result, a normal reference image of the same board design from the same camera
+position and lighting. The page reports verdict, score, threshold, bounding
+boxes, heatmap, overlay, alignment shift, warnings, and latency. It also has a
+one-click synthetic demo.
+
+Uploads are validated (JPG/PNG/WebP/BMP, maximum 12 MB), EXIF orientation is
+applied, large images are downscaled to at most 1600 pixels on the longest
+side, and image bytes are processed in memory without being stored.
+
+## FastAPI service
+
+```bash
+curl http://127.0.0.1:8000/health
+curl -F image=@board.png -F reference=@reference.png \
+  -F threshold=0.18 -F align=true http://127.0.0.1:8000/api/inspect
+```
+
+The prototype service has no authentication. Bind to `127.0.0.1` for local
+testing. For network use, place it behind an authenticated reverse proxy and
+complete a security review.
 
 ## Dashboard
 

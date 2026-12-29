@@ -12,8 +12,11 @@ class OptionalIntegrationTests(unittest.TestCase):
     def test_fastapi_health_route_exists(self):
         app = create_app()
         routes = {route.path for route in app.routes}
+        self.assertIn("/", routes)
         self.assertIn("/health", routes)
         self.assertIn("/inspect", routes)
+        self.assertIn("/api/inspect", routes)
+        self.assertIn("/api/demo", routes)
 
     @unittest.skipUnless(importlib.util.find_spec("onnx"), "ONNX not installed")
     def test_onnx_export_creates_model(self):

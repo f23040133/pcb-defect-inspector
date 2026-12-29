@@ -2,9 +2,9 @@
 
 **Computer-vision research and engineering for printed-circuit-board inspection.**
 
-PCB Defect Inspector is an original project by [Myan Uddin](https://github.com/f23040133), connecting industrial visual anomaly detection with embedded systems and PCB design. It provides a complete software loop: synthetic defect generation, dataset export, anomaly localization, normal-only baselines, robustness analysis, dashboard, API, ONNX export, latency benchmarking, and an ESP32-CAM capture client.
+PCB Defect Inspector is an original project by [Myan Uddin](https://github.com/f23040133), connecting industrial visual anomaly detection with embedded systems and PCB design. It provides a complete software loop: synthetic defect generation, dataset export, anomaly localization, normal-only baselines, robustness analysis, browser web inspector, dashboard, API, ONNX export, latency benchmarking, and an ESP32-CAM capture client.
 
-> **Current status:** `v0.9.0` software-complete release. Real-board validation and physical Raspberry Pi/ESP32 measurements remain pending because they require Myan's hardware and consented PCB photographs. Synthetic results are never presented as factory performance.
+> **Current status:** `v0.9.1` software-complete release with browser image testing. Real-board validation and physical Raspberry Pi/ESP32 measurements remain pending because they require Myan's hardware and consented PCB photographs. Synthetic results are never presented as factory performance.
 
 ![Synthetic scratch defect localized by the reference detector](assets/demo-overlay.png)
 
@@ -22,6 +22,7 @@ PCB Defect Inspector is an original project by [Myan Uddin](https://github.com/f
 - Lighting, noise, blur, rotation, perspective, and misalignment robustness studies
 - Phase-correlation alignment and perspective correction
 - Self-contained HTML dashboard with conveyor digital-twin simulation
+- Browser web inspector for drag-and-drop PCB image testing
 - FastAPI inference service
 - ONNX export for the reference detector
 - CPU latency benchmark and ESP32-CAM firmware package
@@ -96,11 +97,25 @@ The reference detector detected 40/40 defective synthetic boards with 0/10 norma
 
 ![Failure-case gallery under camera shift](assets/failure-gallery.png)
 
+## Web image test
+
+Install the web dependencies and start the local inspector:
+
+```bash
+pip install -e '.[api]'
+pcb-inspector serve --host 127.0.0.1 --port 8000
+```
+
+Open <http://127.0.0.1:8000/>, upload a test PCB image and a normal reference
+image of the same board design, then inspect the verdict, score, heatmap,
+bounding boxes, alignment shift, and latency. A one-click synthetic demo is
+included. Uploaded images are processed in memory and are not stored.
+
 ## API and deployment
 
 ```bash
 pip install -e '.[api,onnx]'
-uvicorn pcb_defect_inspector.api:app --host 0.0.0.0 --port 8000
+pcb-inspector serve --host 127.0.0.1 --port 8000
 pcb-inspector export-onnx --output models/reference-detector.onnx
 ```
 
@@ -133,7 +148,8 @@ src/pcb_defect_inspector/
 ├── metrics.py       # AUROC, AP, AUPRO, F1, threshold analysis
 ├── benchmark.py     # model, robustness, failure, latency studies
 ├── dashboard.py     # HTML dashboard and conveyor simulation
-├── api.py           # FastAPI service
+├── web.py           # browser image-test UI and payloads
+├── api.py           # FastAPI web/API service
 ├── onnx_export.py   # ONNX graph export
 └── cli.py           # command-line interface
 firmware/            # ESP32-CAM capture client

@@ -106,6 +106,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     onnx = sub.add_parser("export-onnx", help="Export reference detector to ONNX")
     onnx.add_argument("--output", type=Path, required=True)
+
+    serve = sub.add_parser("serve", help="Run the browser-based web inspector")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--reference", type=Path, default=None,
+                       help="Optional configured normal-reference image")
     return parser
 
 
@@ -215,6 +221,19 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "export-onnx":
         print(json.dumps({"onnx_model": str(export_reference_detector_onnx(args.output))}, indent=2))
+        return 0
+
+    if args.command == "serve":
+        try:
+            import uvicorn
+        except ImportError as exc:
+            raise SystemExit(
+                "Install web dependencies with: pip install 'pcb-defect-inspector[api]'"
+            ) from exc
+        from .api import create_app
+
+        print(f"PCB Defect Inspector web test: http://{args.host}:{args.port}/")
+        uvicorn.run(create_app(args.reference), host=args.host, port=args.port)
         return 0
 
     raise AssertionError(f"Unhandled command: {args.command}")

@@ -16,4 +16,4 @@ __all__ = [
     "inspect_image",
 ]
 
-__version__ = "0.9.0"
+__version__ = "0.9.1"

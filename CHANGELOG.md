@@ -2,6 +2,22 @@
 
 All notable changes to PCB Defect Inspector will be documented here.
 
+## [0.9.1] - 2026-12-30
+
+### Added
+
+- Browser web inspector at `/` for drag-and-drop PCB image testing
+- Test/reference upload, threshold control, alignment toggle, synthetic demo
+- Visual verdict, score, overlay, heatmap, bounding boxes, warnings, and latency
+- Upload validation, EXIF handling, in-memory processing, and security headers
+- `pcb-inspector serve` command and web-inspector tests
+
+### Known limitations
+
+- Reference-based inspection needs the same board design, camera position, scale, and lighting for reliable results.
+- Single-image mode without a reference is exploratory and requires human review.
+- Real PCB validation and physical edge-device measurements are pending.
+
 ## [0.9.0] - 2026-12-30
 
 ### Added

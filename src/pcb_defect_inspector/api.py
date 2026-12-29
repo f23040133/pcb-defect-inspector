@@ -1,13 +1,13 @@
-"""Optional FastAPI inference service.
+"""FastAPI web inspector and inference service.
 
 Install with ``pip install 'pcb-defect-inspector[api]'`` and run::
 
-    uvicorn pcb_defect_inspector.api:app --host 0.0.0.0 --port 8000
+    pcb-inspector serve --host 127.0.0.1 --port 8000
+
+Then open http://127.0.0.1:8000/ to test PCB images in the browser.
+The JSON API remains available for scripts and the ESP32-CAM client.
 """
 
-from __future__ import annotations
-
-import io
 from pathlib import Path
 from typing import Any
 
@@ -15,66 +15,112 @@ import numpy as np
 from PIL import Image
 
 from . import __version__
-from .detector import inspect_against_reference, inspect_image
-
-
-def _decode_image(payload: bytes) -> np.ndarray:
-    with Image.open(io.BytesIO(payload)) as image:
-        return np.asarray(image.convert("RGB"), dtype=np.uint8)
+from .web import decode_upload, demo_payload, inspect_payload, render_web_inspector
 
 
 def create_app(reference_path: Path | None = None) -> Any:
     """Create the FastAPI application, importing FastAPI only when requested."""
 
     try:
-        from fastapi import FastAPI, File, HTTPException, UploadFile
+        from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+        from fastapi.responses import HTMLResponse
     except ImportError as exc:
         raise RuntimeError(
             "Install optional dependencies with: pip install 'pcb-defect-inspector[api]'"
         ) from exc
 
     app = FastAPI(
-        title="PCB Defect Inspector API",
+        title="PCB Defect Inspector",
         version=__version__,
-        description="Reference-based and exploratory single-image PCB inspection.",
+        description=(
+            "Browser-based PCB image testing plus reference-based and "
+            "exploratory single-image inspection API."
+        ),
     )
     configured_reference = None
     if reference_path is not None:
         with Image.open(reference_path) as image:
             configured_reference = np.asarray(image.convert("RGB"), dtype=np.uint8)
 
+    @app.middleware("http")
+    async def security_headers(request: Any, call_next: Any) -> Any:
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    def web_inspector() -> str:
+        return render_web_inspector(__version__)
+
     @app.get("/health")
     def health() -> dict[str, object]:
         return {
             "status": "ok",
             "version": __version__,
+            "web_inspector": True,
             "reference_configured": configured_reference is not None,
+            "uploads_stored": False,
         }
 
-    @app.post("/inspect")
-    async def inspect(
+    async def run_inspection(
+        image: UploadFile,
+        reference: UploadFile | None,
+        threshold: float,
+        align: bool,
+    ) -> dict[str, Any]:
+        try:
+            inspected, image_info = decode_upload(await image.read(), label="test image")
+            if reference is not None:
+                reference_array, reference_info = decode_upload(
+                    await reference.read(), label="reference image"
+                )
+            elif configured_reference is not None:
+                reference_array = configured_reference
+                reference_info = {"source": "configured-reference"}
+            else:
+                reference_array = None
+                reference_info = None
+            return inspect_payload(
+                inspected,
+                reference_array,
+                threshold=threshold,
+                align=align,
+                image_info=image_info,
+                reference_info=reference_info,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.post("/api/inspect")
+    async def inspect_web(
         image: UploadFile = File(...),
         reference: UploadFile | None = File(default=None),
-        threshold: float = 0.18,
-    ) -> dict[str, object]:
+        threshold: float = Form(default=0.18),
+        align: bool = Form(default=True),
+    ) -> dict[str, Any]:
+        """Inspect an uploaded image and return visual result images."""
+
+        return await run_inspection(image, reference, threshold, align)
+
+    @app.post("/inspect")
+    async def inspect_api(
+        image: UploadFile = File(...),
+        reference: UploadFile | None = File(default=None),
+        threshold: float = Form(default=0.18),
+        align: bool = Form(default=True),
+    ) -> dict[str, Any]:
+        """Backward-compatible inspection endpoint used by device clients."""
+
+        return await run_inspection(image, reference, threshold, align)
+
+    @app.post("/api/demo")
+    def synthetic_demo(defect: str = "scratch", seed: int = 42) -> dict[str, Any]:
         try:
-            inspected = _decode_image(await image.read())
-            reference_array = (
-                _decode_image(await reference.read())
-                if reference is not None
-                else configured_reference
-            )
-            if reference_array is not None:
-                result = inspect_against_reference(
-                    inspected, reference_array, threshold=threshold
-                )
-                method = "reference-difference"
-            else:
-                result = inspect_image(inspected, threshold=max(threshold, 0.42))
-                method = "local-contrast-exploratory"
-        except Exception as exc:
+            return demo_payload(defect=defect, seed=seed)
+        except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
-        return {"method": method, **result.to_dict()}
 
     return app
 
