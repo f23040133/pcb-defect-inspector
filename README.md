@@ -27,6 +27,7 @@ PCB Defect Inspector is an original project by [Myan Uddin](https://github.com/f
 - ONNX export for the reference detector
 - CPU latency benchmark and ESP32-CAM firmware package
 - Real-dataset validator, annotation protocol, model card, and domain-gap study design
+- DeepPCB public-dataset loader and reference-detector benchmark protocol
 
 ## Quick start
 
@@ -65,6 +66,8 @@ Run the complete evidence suite:
 
 ```bash
 pcb-inspector evaluate --samples-per-defect 10 --output outputs/evaluation.json
+pcb-inspector benchmark-deeppcb --root data/DeepPCB --split test \
+  --output outputs/deeppcb-benchmark.json
 pcb-inspector benchmark-models --train-normal 12 --test-per-class 8 \
   --output outputs/model-benchmark.json
 pcb-inspector robustness --samples-per-defect 6 --output outputs/robustness.json
@@ -134,6 +137,7 @@ See the [deployment guide](docs/DEPLOYMENT.md) and [ESP32-CAM firmware](firmware
 - [Project charter](docs/PROJECT_CHARTER.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Benchmark report](docs/BENCHMARK_REPORT.md)
+- [DeepPCB benchmark protocol](docs/DEEPPCB_BENCHMARK.md)
 - [Model card](docs/MODEL_CARD.md)
 - [Dataset card](docs/DATASET_CARD.md)
 - [Annotation protocol](docs/ANNOTATION_PROTOCOL.md)
@@ -148,6 +152,7 @@ See the [deployment guide](docs/DEPLOYMENT.md) and [ESP32-CAM firmware](firmware
 src/pcb_defect_inspector/
 ├── synthetic.py     # PCB and defect generation
 ├── dataset.py       # COCO/YOLO export and real-data validation
+├── deeppcb.py       # DeepPCB loader and public-data benchmark
 ├── transforms.py    # augmentation and camera perturbations
 ├── alignment.py     # phase correlation and perspective correction
 ├── features.py      # patch descriptors and frozen ViT adapter

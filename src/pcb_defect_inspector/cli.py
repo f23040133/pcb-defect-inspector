@@ -12,6 +12,7 @@ from PIL import Image
 from .benchmark import benchmark_latency, benchmark_models, create_failure_gallery, robustness_benchmark
 from .dashboard import generate_dashboard, load_json
 from .dataset import export_synthetic_dataset, validate_real_dataset
+from .deeppcb import benchmark_deeppcb
 from .detector import inspect_against_reference, inspect_image
 from .evaluation import evaluate_synthetic
 from .models import build_baselines
@@ -83,6 +84,14 @@ def build_parser() -> argparse.ArgumentParser:
     models.add_argument("--width", type=int, default=320)
     models.add_argument("--height", type=int, default=240)
     models.add_argument("--output", type=Path, default=None)
+
+    deeppcb = sub.add_parser("benchmark-deeppcb", help="Benchmark on a local DeepPCB copy")
+    deeppcb.add_argument("--root", type=Path, required=True,
+                         help="DeepPCB repository root or PCBData directory")
+    deeppcb.add_argument("--split", choices=["train", "trainval", "test", "all"], default="test")
+    deeppcb.add_argument("--limit", type=int, default=None)
+    deeppcb.add_argument("--threshold", type=float, default=0.18)
+    deeppcb.add_argument("--output", type=Path, default=None)
 
     robustness = sub.add_parser("robustness", help="Benchmark camera perturbations")
     robustness.add_argument("--samples-per-defect", type=int, default=6)
@@ -185,6 +194,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "benchmark-models":
         report = benchmark_models(args.train_normal, args.test_per_class, args.seed_start,
                                   args.width, args.height)
+        if args.output:
+            _save_json(report, args.output)
+        print(json.dumps(report, indent=2))
+        return 0
+
+    if args.command == "benchmark-deeppcb":
+        report = benchmark_deeppcb(
+            args.root, split=args.split, limit=args.limit, threshold=args.threshold
+        )
         if args.output:
             _save_json(report, args.output)
         print(json.dumps(report, indent=2))

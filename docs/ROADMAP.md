@@ -29,6 +29,7 @@
 - [x] Alignment and perspective-correction pipeline
 - [x] Annotation protocol and defect taxonomy
 - [x] Real-dataset validator with consent and board-leakage checks
+- [x] DeepPCB loader and benchmark protocol
 - [x] Synthetic-to-real domain-gap study design
 
 ### Product and edge deployment

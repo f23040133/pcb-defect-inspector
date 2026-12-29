@@ -2,6 +2,13 @@
 
 All notable changes to PCB Defect Inspector will be documented here.
 
+## [Unreleased]
+
+### Added
+
+- DeepPCB public-dataset loader and class-agnostic reference benchmark
+- DeepPCB benchmark protocol with licence and evidence-boundary notes
+
 ## [0.9.1] - 2026-12-30
 
 ### Added
