@@ -44,11 +44,8 @@ Build a reproducible, research-grade computer-vision system for printed-circuit-
 | Version | Theme | Exit criteria |
 |---|---|---|
 | `v0.1.0` | Synthetic MVP | Generator, reference detector, CLI, tests, evaluation, CI |
-| `v0.2.0` | Dataset & robustness | Versioned dataset export, augmentation, misalignment/lighting benchmark |
-| `v0.3.0` | Learning baselines | PatchCore-lite and prototype-based comparison with reproducible metrics |
-| `v0.4.0` | Real-board validation | Consented real images, annotation protocol, synthetic-to-real gap report |
-| `v0.5.0` | Interactive product | Inspection dashboard and inference API |
-| `v1.0.0` | Edge-ready system | ONNX export, device latency report, model card, documented limitations |
+| `v0.9.0` | Software-complete system | Dataset, baselines, robustness, dashboard, API, ONNX, firmware, cards, and benchmark report |
+| `v1.0.0` | Physically validated system | Consented real images, synthetic-to-real gap report, Raspberry Pi/ESP32 measurements, license |
 
 ## Success criteria
 

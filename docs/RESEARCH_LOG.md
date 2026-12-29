@@ -48,3 +48,26 @@ The first benchmark uses perfectly aligned synthetic reference/defect pairs. It 
 3. Implement a PatchCore-lite baseline using frozen visual features.
 4. Compare reference differencing and feature-memory localization under misalignment.
 5. Photograph a small set of real boards and measure the synthetic-to-real gap.
+
+## 2026-12-30 — Software-complete system
+
+### Implemented
+
+- Versioned synthetic dataset export with COCO/YOLO annotations, manifests, and checksums
+- More realistic vias, silkscreen, fiducials, and lighting variation
+- Augmentation, phase-correlation alignment, and perspective correction
+- PatchCore-lite, PaDiM, and prototype-residual normal-only baselines
+- Optional frozen ViT feature adapter
+- Image/pixel AUROC, AP, AUPRO, F1, threshold analysis, robustness, failure gallery, and latency benchmarks
+- HTML dashboard with conveyor simulation, FastAPI service, ONNX export, and ESP32-CAM firmware
+- Model/dataset cards, annotation protocol, deployment guide, and domain-gap study design
+
+### Findings
+
+- PatchCore-lite gave the strongest synthetic pixel localization (AUPRO 0.937), followed by prototype residual (0.906) and PaDiM (0.671).
+- Camera misalignment preserved detection but destroyed localization; phase-correlation alignment recovered mean F1 from 0.100 to 0.679 under a 6 px shift.
+- Image-level AUROC saturated at 1.000 for all normal-only baselines in the same-product synthetic protocol, so pixel metrics and robustness are more informative.
+
+### Remaining evidence gap
+
+Real PCB photographs, Raspberry Pi measurements, and ESP32-CAM hardware validation are still required before a v1.0.0 claim.

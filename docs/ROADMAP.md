@@ -1,8 +1,8 @@
 # Roadmap
 
-PCB Defect Inspector will grow in small, verifiable milestones. Each milestone should end with working code, tests, documentation, and—where relevant—an experiment note.
+## Software-complete release — v0.9.0
 
-## Phase 1 — Synthetic foundation
+### Synthetic foundation
 
 - [x] Deterministic PCB generator
 - [x] Missing-component, solder-bridge, scratch, and burn-mark defects
@@ -11,45 +11,46 @@ PCB Defect Inspector will grow in small, verifiable milestones. Each milestone s
 - [x] Heatmap and bounding-box visualization
 - [x] CLI, unit tests, and CI
 - [x] Synthetic evaluation harness
-- [ ] Dataset export in COCO / YOLO-style formats
-- [ ] More realistic components, silkscreen, vias, and lighting variation
+- [x] Dataset export in COCO and YOLO formats with manifest/checksums
+- [x] More realistic components, silkscreen, vias, fiducials, and lighting variation
 
-## Phase 2 — Learning-based baselines
+### Learning-based baselines
 
-- [ ] PatchCore-lite feature-memory bank
-- [ ] PaDiM-style Gaussian feature baseline
-- [ ] Frozen Vision Transformer feature extraction
-- [ ] Prototype-based anomaly scoring inspired by INP-Former
-- [ ] Image-level AUROC and pixel-level AUPRO/F1 reporting
-- [ ] Failure-case gallery and threshold analysis
+- [x] PatchCore-lite feature-memory bank
+- [x] PaDiM-style Gaussian feature baseline
+- [x] Frozen Vision Transformer feature-extraction adapter
+- [x] Prototype-based anomaly scoring inspired by INP-Former
+- [x] Image-level AUROC/AP and pixel-level AUROC/AUPRO/F1 reporting
+- [x] Failure-case gallery and threshold analysis
 
-## Phase 3 — Real boards
+### Robustness and real-data readiness
+
+- [x] Lighting, noise, blur, rotation, perspective, and translation augmentation
+- [x] Alignment and perspective-correction pipeline
+- [x] Annotation protocol and defect taxonomy
+- [x] Real-dataset validator with consent and board-leakage checks
+- [x] Synthetic-to-real domain-gap study design
+
+### Product and edge deployment
+
+- [x] Interactive web dashboard
+- [x] FastAPI inference service
+- [x] ONNX export
+- [x] CPU latency benchmark
+- [x] Live conveyor / digital-twin simulation
+- [x] Model card, dataset card, and deployment documentation
+- [x] ESP32-CAM firmware package
+
+## Remaining physical validation — v1.0.0
+
+These items require Myan's hardware and consented real PCB photographs; they are not claimed as complete:
 
 - [ ] Photograph normal PCBs under a repeatable lighting setup
-- [ ] Define an annotation protocol and defect taxonomy
 - [ ] Collect consented, redistributable defect examples
-- [ ] Alignment and perspective-correction pipeline
-- [ ] Synthetic-to-real domain-gap study
-
-## Phase 4 — Product and edge deployment
-
-- [ ] Interactive web dashboard
-- [ ] FastAPI inference service
-- [ ] ONNX export
-- [ ] CPU, Raspberry Pi, and ESP32-camera latency benchmarks
-- [ ] Live conveyor / digital-twin simulation
-- [ ] Model cards and deployment documentation
-
-## Next sprint — v0.2.0 dataset and robustness
-
-1. Versioned synthetic dataset export with train/validation/test splits
-2. COCO-style annotations and a dataset card
-3. Lighting, rotation, perspective, blur, and camera-noise augmentation
-4. Reference-misalignment robustness benchmark
-5. Failure-case gallery with reproducible seeds
-6. Updated benchmark report separating synthetic and real-world claims
-
-Exit criteria: a reviewer can generate the same dataset version, run the robustness benchmark, and reproduce the reported metrics from documented commands.
+- [ ] Run the synthetic-to-real domain-gap study
+- [ ] Measure Raspberry Pi end-to-end latency
+- [ ] Validate ESP32-CAM capture and API workflow on hardware
+- [ ] Select a public license
 
 ## Working rhythm
 

@@ -2,6 +2,26 @@
 
 All notable changes to PCB Defect Inspector will be documented here.
 
+## [0.9.0] - 2026-12-30
+
+### Added
+
+- Versioned synthetic dataset export in COCO and YOLO formats
+- Realistic vias, silkscreen, fiducials, and lighting variation
+- Augmentation, alignment, and perspective-correction tools
+- PatchCore-lite, PaDiM, and prototype-residual baselines
+- Frozen Vision Transformer feature adapter
+- AUROC, average precision, AUPRO, threshold, robustness, failure, and latency benchmarks
+- HTML dashboard with conveyor digital-twin simulation
+- FastAPI inference service and ONNX export
+- ESP32-CAM firmware package
+- Benchmark report, model card, dataset card, annotation protocol, deployment guide, and domain-gap study design
+
+### Known limitations
+
+- Real PCB validation and physical edge-device measurements are pending.
+- A public license has not yet been selected.
+
 ## [0.1.0] - 2026-12-30
 
 ### Added

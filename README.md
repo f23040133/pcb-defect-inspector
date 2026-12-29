@@ -2,24 +2,30 @@
 
 **Computer-vision research and engineering for printed-circuit-board inspection.**
 
-PCB Defect Inspector is an original, evolving project by [Myan Uddin](https://github.com/f23040133), connecting industrial visual anomaly detection with embedded systems and PCB design. The long-term goal is a practical inspection pipeline that can generate controlled defects, localize anomalies, benchmark models, export them for edge deployment, and present results in a live dashboard.
+PCB Defect Inspector is an original project by [Myan Uddin](https://github.com/f23040133), connecting industrial visual anomaly detection with embedded systems and PCB design. It provides a complete software loop: synthetic defect generation, dataset export, anomaly localization, normal-only baselines, robustness analysis, dashboard, API, ONNX export, latency benchmarking, and an ESP32-CAM capture client.
 
-> **Current status:** `v0.1.0` MVP foundation. The repository currently contains a deterministic synthetic PCB generator, a reference-based anomaly detector, visualization tools, a command-line interface, tests, and a synthetic evaluation harness. It does not yet claim real-world inspection accuracy.
+> **Current status:** `v0.9.0` software-complete release. Real-board validation and physical Raspberry Pi/ESP32 measurements remain pending because they require Myan's hardware and consented PCB photographs. Synthetic results are never presented as factory performance.
+
+![Synthetic scratch defect localized by the reference detector](assets/demo-overlay.png)
 
 ![Project architecture](assets/architecture.svg)
 
-## What works now
+## Highlights
 
-- Generate normal and defective synthetic PCB images with pixel-level masks
-- Simulate four defect families:
-  - missing component
-  - solder bridge
-  - scratch
-  - burn mark
-- Compare an inspected board with an aligned reference board
-- Produce an anomaly heatmap, score, verdict, and bounding boxes
-- Evaluate the baseline over multiple synthetic boards and defect types
-- Run the complete test suite locally or in GitHub Actions
+- Deterministic synthetic PCBs with components, traces, vias, silkscreen, fiducials, and lighting variation
+- Four defect families: missing component, solder bridge, scratch, and burn mark
+- Pixel masks, COCO annotations, YOLO labels, manifests, and checksums
+- Reference-difference detector with heatmap, score, verdict, and bounding boxes
+- PatchCore-lite, PaDiM, and INP-inspired prototype-residual baselines
+- Optional frozen Vision Transformer feature adapter
+- Image AUROC/AP, pixel AUROC/AUPRO/F1, threshold analysis, and failure gallery
+- Lighting, noise, blur, rotation, perspective, and misalignment robustness studies
+- Phase-correlation alignment and perspective correction
+- Self-contained HTML dashboard with conveyor digital-twin simulation
+- FastAPI inference service
+- ONNX export for the reference detector
+- CPU latency benchmark and ESP32-CAM firmware package
+- Real-dataset validator, annotation protocol, model card, and domain-gap study design
 
 ## Quick start
 
@@ -31,16 +37,12 @@ source .venv/bin/activate
 pip install -e .
 ```
 
-Generate a normal reference board and a defective board:
+Generate and inspect a defective board:
 
 ```bash
 pcb-inspector generate --seed 42 --output outputs/reference.png
-pcb-inspector generate --seed 42 --defect scratch --output outputs/defective.png --mask outputs/mask.png
-```
-
-Inspect the defective board:
-
-```bash
+pcb-inspector generate --seed 42 --defect scratch \
+  --output outputs/defective.png --mask outputs/mask.png
 pcb-inspector inspect \
   --image outputs/defective.png \
   --reference outputs/reference.png \
@@ -48,10 +50,30 @@ pcb-inspector inspect \
   --report outputs/report.json
 ```
 
-Run the synthetic sanity benchmark:
+Export a versioned dataset:
+
+```bash
+pcb-inspector export-dataset \
+  --output data/exported/synthetic-pcb-v1 \
+  --train-per-class 40 \
+  --validation-per-class 10 \
+  --test-per-class 10
+```
+
+Run the complete evidence suite:
 
 ```bash
 pcb-inspector evaluate --samples-per-defect 10 --output outputs/evaluation.json
+pcb-inspector benchmark-models --train-normal 12 --test-per-class 8 \
+  --output outputs/model-benchmark.json
+pcb-inspector robustness --samples-per-defect 6 --output outputs/robustness.json
+pcb-inspector latency --repeats 30 --output outputs/latency.json
+pcb-inspector failure-gallery --output assets/failure-gallery.png
+pcb-inspector dashboard --output outputs/dashboard.html \
+  --model-benchmark outputs/model-benchmark.json \
+  --robustness outputs/robustness.json \
+  --overlay assets/demo-overlay.png \
+  --failure-gallery assets/failure-gallery.png
 ```
 
 Run tests:
@@ -60,49 +82,69 @@ Run tests:
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
-## Why synthetic data first?
+## Benchmark snapshot
 
-Real PCB defect datasets are difficult to collect, label, and redistribute. A controlled generator makes it possible to:
+Synthetic same-product protocol; see the [full benchmark report](docs/BENCHMARK_REPORT.md).
 
-1. verify the inspection pipeline end to end;
-2. create rare defects on demand;
-3. measure localization against exact masks;
-4. study failure modes before collecting camera data; and
-5. build reproducible experiments for later deep-learning models.
+| Model | Image AUROC | Pixel AUROC | Pixel AUPRO | Best pixel F1 |
+|---|---:|---:|---:|---:|
+| PatchCore-lite | 1.000 | 0.981 | 0.937 | 0.564 |
+| PaDiM | 1.000 | 0.901 | 0.671 | 0.209 |
+| Prototype residual | 1.000 | 0.964 | 0.906 | 0.528 |
 
-Synthetic results are treated only as pipeline sanity checks—not as evidence of factory performance.
+The reference detector detected 40/40 defective synthetic boards with 0/10 normal false positives in the aligned sanity benchmark. Robustness analysis shows localization—not detection—is the main failure mode under camera misalignment; phase-correlation alignment recovers much of the lost F1.
 
-## Roadmap
+![Failure-case gallery under camera shift](assets/failure-gallery.png)
 
-- [x] Deterministic synthetic PCB and defect-mask generator
-- [x] Reference-based anomaly localization baseline
-- [x] CLI, tests, CI, and synthetic evaluation
-- [ ] PatchCore-lite feature-memory baseline
-- [ ] Self-supervised / INP-inspired anomaly-detection experiments
-- [ ] Real PCB photo dataset and annotation protocol
-- [ ] Interactive inspection dashboard
-- [ ] ONNX export and CPU/edge latency benchmarks
-- [ ] ESP32 camera / embedded inspection prototype
+## API and deployment
 
-See the [project charter](docs/PROJECT_CHARTER.md), [roadmap](docs/ROADMAP.md), [quality gates](docs/QUALITY_GATES.md), and [research log](docs/RESEARCH_LOG.md) for the staged plan, delivery standards, and experiment notes.
+```bash
+pip install -e '.[api,onnx]'
+uvicorn pcb_defect_inspector.api:app --host 0.0.0.0 --port 8000
+pcb-inspector export-onnx --output models/reference-detector.onnx
+```
+
+See the [deployment guide](docs/DEPLOYMENT.md) and [ESP32-CAM firmware](firmware/esp32_cam_inspector/README.md).
+
+## Documentation
+
+- [Project charter](docs/PROJECT_CHARTER.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Benchmark report](docs/BENCHMARK_REPORT.md)
+- [Model card](docs/MODEL_CARD.md)
+- [Dataset card](docs/DATASET_CARD.md)
+- [Annotation protocol](docs/ANNOTATION_PROTOCOL.md)
+- [Domain-gap study](docs/DOMAIN_GAP_STUDY.md)
+- [Deployment guide](docs/DEPLOYMENT.md)
+- [Quality gates](docs/QUALITY_GATES.md)
+- [Research log](docs/RESEARCH_LOG.md)
 
 ## Project structure
 
 ```text
 src/pcb_defect_inspector/
-├── synthetic.py    # deterministic PCB + defect generation
-├── detector.py     # anomaly scoring and localization
-├── evaluation.py   # synthetic benchmark metrics
-├── visualize.py    # heatmap and bounding-box overlays
-└── cli.py          # command-line interface
-tests/              # unit tests
-docs/               # roadmap and research log
-assets/             # diagrams
+├── synthetic.py     # PCB and defect generation
+├── dataset.py       # COCO/YOLO export and real-data validation
+├── transforms.py    # augmentation and camera perturbations
+├── alignment.py     # phase correlation and perspective correction
+├── features.py      # patch descriptors and frozen ViT adapter
+├── detector.py      # reference and local-contrast detectors
+├── models.py        # PatchCore-lite, PaDiM, prototype residual
+├── metrics.py       # AUROC, AP, AUPRO, F1, threshold analysis
+├── benchmark.py     # model, robustness, failure, latency studies
+├── dashboard.py     # HTML dashboard and conveyor simulation
+├── api.py           # FastAPI service
+├── onnx_export.py   # ONNX graph export
+└── cli.py           # command-line interface
+firmware/            # ESP32-CAM capture client
+tests/               # unit and integration tests
+docs/                # research, benchmark, and deployment documentation
+assets/              # architecture and generated visuals
 ```
 
 ## Research context
 
-This project extends Myan's work on industrial visual anomaly detection and Vision Transformers into a concrete electronics-inspection setting. Planned comparisons include classical reference differencing, feature-memory methods such as PatchCore, and prototype-based approaches inspired by INP-Former.
+This project extends Myan's work on industrial visual anomaly detection and Vision Transformers into a concrete electronics-inspection setting. It is designed to support a later synthetic-to-real study with photographed boards and frozen ViT features.
 
 ## License
 

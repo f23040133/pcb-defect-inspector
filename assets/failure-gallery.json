@@ -1,0 +1,62 @@
+{
+  "gallery": "assets/failure-gallery.png",
+  "condition": "5px/3px camera shift plus brighter lighting",
+  "cases": [
+    {
+      "seed": 50002,
+      "defect": "scratch",
+      "score": 1.0,
+      "verdict": "defect",
+      "f1": 0.02510725532049792
+    },
+    {
+      "seed": 50005,
+      "defect": "scratch",
+      "score": 1.0,
+      "verdict": "defect",
+      "f1": 0.03374396373312309
+    },
+    {
+      "seed": 50007,
+      "defect": "scratch",
+      "score": 1.0,
+      "verdict": "defect",
+      "f1": 0.039121235312654754
+    },
+    {
+      "seed": 50001,
+      "defect": "solder_bridge",
+      "score": 1.0,
+      "verdict": "defect",
+      "f1": 0.04218241042345277
+    },
+    {
+      "seed": 50000,
+      "defect": "scratch",
+      "score": 1.0,
+      "verdict": "defect",
+      "f1": 0.048662952046984925
+    },
+    {
+      "seed": 50005,
+      "defect": "solder_bridge",
+      "score": 1.0,
+      "verdict": "defect",
+      "f1": 0.05680670963733789
+    },
+    {
+      "seed": 50006,
+      "defect": "solder_bridge",
+      "score": 1.0,
+      "verdict": "defect",
+      "f1": 0.05690060867705113
+    },
+    {
+      "seed": 50002,
+      "defect": "solder_bridge",
+      "score": 1.0,
+      "verdict": "defect",
+      "f1": 0.06073815751235105
+    }
+  ]
+}
