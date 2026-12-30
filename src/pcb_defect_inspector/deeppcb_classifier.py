@@ -112,7 +112,8 @@ def train_deeppcb_classifier(
         },
         "validation": classifier_report(classifier, x_val, y_val),
         "background_filter_thresholds": threshold_rows,
-        "note": "Validation images are a deterministic hash split of DeepPCB trainval; official test images are not used for training or threshold selection.",
+        "note": "Validation images are a deterministic hash split of DeepPCB trainval; "
+        "official test images are not used for training or threshold selection.",
     }
 
 
@@ -146,7 +147,7 @@ def benchmark_deeppcb_classifier(
             probs = classifier.predict_proba(features)
             defect_scores = 1.0 - probs[:, 0]
             kept = []
-            for box, prob, score in zip(predicted, probs, defect_scores):
+            for box, prob, score in zip(predicted, probs, defect_scores, strict=False):
                 if score < keep_threshold:
                     continue
                 class_id = int(np.argmax(prob[1:]) + 1)
@@ -230,7 +231,8 @@ def benchmark_deeppcb_classifier(
         "latency_ms_per_image": round(elapsed * 1000 / len(samples), 3),
         "limitations": [
             "Classifier was trained only on DeepPCB trainval candidates and ground-truth-centred crops.",
-            "Box metrics remain class-agnostic for comparability with the classical baseline; matched class accuracy is reported separately.",
+            "Box metrics remain class-agnostic for comparability with the classical "
+            "baseline; matched class accuracy is reported separately.",
             "DeepPCB is research-use data and is not redistributed with this project.",
             "This is not factory performance or official class-aware mAP.",
         ],

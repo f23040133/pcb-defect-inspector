@@ -118,7 +118,7 @@ class FrozenViTFeatureExtractor:
     @classmethod
     def from_timm(
         cls, model_name: str = "vit_small_patch16_224.dino", device: str = "cpu"
-    ) -> "FrozenViTFeatureExtractor":
+    ) -> FrozenViTFeatureExtractor:
         """Create a frozen timm ViT extractor when optional deps are installed."""
 
         try:

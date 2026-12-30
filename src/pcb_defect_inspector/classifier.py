@@ -7,7 +7,6 @@ project can train and run it without PyTorch or scikit-learn.
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -142,7 +141,7 @@ class SoftmaxClassifier:
         return path
 
     @classmethod
-    def load(cls, path: Path) -> "SoftmaxClassifier":
+    def load(cls, path: Path) -> SoftmaxClassifier:
         with np.load(path, allow_pickle=False) as data:
             return cls(
                 weights=data["weights"],
@@ -182,8 +181,10 @@ def train_softmax_classifier(
     sample_weight /= sample_weight.mean()
     one_hot = np.eye(classes, dtype=np.float32)[y]
 
-    m_w = np.zeros_like(weights); v_w = np.zeros_like(weights)
-    m_b = np.zeros_like(bias); v_b = np.zeros_like(bias)
+    m_w = np.zeros_like(weights)
+    v_w = np.zeros_like(weights)
+    m_b = np.zeros_like(bias)
+    v_b = np.zeros_like(bias)
     for step in range(1, epochs + 1):
         logits = x @ weights + bias
         logits -= logits.max(axis=1, keepdims=True)

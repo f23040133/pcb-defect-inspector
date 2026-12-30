@@ -50,7 +50,7 @@ class NormalOnlyInspector(ABC):
     def _score_grid(self, features: PatchFeatures) -> np.ndarray:
         raise NotImplementedError
 
-    def fit(self, normal_images: Iterable[np.ndarray]) -> "NormalOnlyInspector":
+    def fit(self, normal_images: Iterable[np.ndarray]) -> NormalOnlyInspector:
         images = list(normal_images)
         if len(images) < 2:
             raise ValueError("At least two normal images are required")

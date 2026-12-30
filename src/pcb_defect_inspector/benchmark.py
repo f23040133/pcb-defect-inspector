@@ -190,7 +190,8 @@ def robustness_benchmark(
     rows["shift_6px_aligned"] = {
         "detection_rate": _round(detections / total),
         "mean_pixel_f1": _round(float(np.mean(f1_values))),
-        "note": "Phase-correlation alignment applied before inspection; mask remains in shifted coordinates for a conservative F1.",
+        "note": "Phase-correlation alignment applied before inspection; "
+        "mask remains in shifted coordinates for a conservative F1.",
     }
     return {
         "benchmark": "synthetic-reference-robustness",
@@ -255,7 +256,7 @@ def create_failure_gallery(
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(output_path)
-    summary = {
+    summary: dict[str, object] = {
         "gallery": str(output_path),
         "condition": "5px/3px camera shift plus brighter lighting",
         "cases": [

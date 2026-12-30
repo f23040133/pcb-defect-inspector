@@ -81,7 +81,7 @@ def connected_boxes(
     boxes: list[dict[str, int | float]] = []
     height, width = binary.shape
 
-    for start_y, start_x in zip(*np.where(binary & ~visited)):
+    for start_y, start_x in zip(*np.where(binary & ~visited), strict=False):
         if visited[start_y, start_x]:
             continue
         queue: deque[tuple[int, int]] = deque([(int(start_y), int(start_x))])

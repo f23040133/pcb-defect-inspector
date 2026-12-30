@@ -25,6 +25,39 @@ MAX_IMAGE_DIMENSION = 1600
 SUPPORTED_FORMATS = {"JPEG", "PNG", "WEBP", "BMP"}
 
 
+BENCHMARK_RESULTS: list[dict[str, Any]] = [
+    {
+        "method": "Classical reference difference",
+        "dataset": "DeepPCB official test (500 images)",
+        "precision": 0.489,
+        "recall": 0.807,
+        "f1_iou_0.33": 0.609,
+    },
+    {
+        "method": "Reference + defect classifier (best)",
+        "dataset": "DeepPCB official test (500 images)",
+        "precision": 0.872,
+        "recall": 0.786,
+        "f1_iou_0.33": 0.827,
+        "matched_class_accuracy": 0.857,
+    },
+    {
+        "method": "DINOv2 PatchCore (normal-only)",
+        "dataset": "VisA PCB1-PCB4 official test",
+        "image_auroc_mean": 0.877,
+        "pixel_auroc_mean": 0.940,
+        "aupro_mean": 0.716,
+    },
+    {
+        "method": "DINOv2 PatchCore (template memory)",
+        "dataset": "DeepPCB official test (500 images)",
+        "precision": 0.630,
+        "recall": 0.693,
+        "f1_iou_0.33": 0.660,
+    },
+]
+
+
 def decode_upload(payload: bytes, *, label: str = "image") -> tuple[np.ndarray, dict[str, Any]]:
     """Decode and validate an uploaded image.
 
@@ -137,12 +170,22 @@ def inspect_payload(
         )
         confidence_note = "Exploratory single-image result; human review is required."
 
+    boxes = [
+        {
+            **box,
+            "label": "anomaly",
+            "confidence": round(min(float(box.get("peak_score", 0.0)), 1.0), 6),
+        }
+        for box in result.boxes
+    ]
     overlay = create_overlay(inspected, result)
     elapsed_ms = (time.perf_counter() - started) * 1000
     return {
         "method": method,
         **result.to_dict(),
-        "box_count": len(result.boxes),
+        "boxes": boxes,
+        "box_count": len(boxes),
+        "benchmark_results": BENCHMARK_RESULTS,
         "latency_ms": round(elapsed_ms, 2),
         "alignment": alignment,
         "warnings": warnings,
@@ -253,6 +296,20 @@ footer{{color:var(--muted);margin-top:28px}} a{{color:var(--accent)}}
   <h3>Bounding boxes</h3><pre id="boxesJson">[]</pre>
 </section>
 <div class="status" id="status"></div>
+
+<section class="card">
+  <p class="eyebrow">Benchmark evidence</p>
+  <h2>Model comparison (DeepPCB official test)</h2>
+  <div class="metrics">
+    <div class="metric"><span class="muted">Classical reference F1</span><b>0.609</b></div>
+    <div class="metric"><span class="muted">Reference + classifier F1 (best)</span><b>0.827</b></div>
+    <div class="metric"><span class="muted">DINOv2 PatchCore F1</span><b>0.660</b></div>
+    <div class="metric"><span class="muted">Classifier class accuracy</span><b>85.7%</b></div>
+    <div class="metric"><span class="muted">VisA PCB image AUROC (mean)</span><b>0.877</b></div>
+    <div class="metric"><span class="muted">VisA PCB AUPRO (mean)</span><b>0.716</b></div>
+  </div>
+  <p class="muted">Class-agnostic box F1 at IoU 0.33 on 500 official test images. The web demo runs the classical reference method; trained classifier weights are not redistributed, so defect-type prediction is available through the benchmark CLI after training on DeepPCB trainval. These are benchmark results, not factory performance.</p>
+</section>
 
 <footer>
   <p>API docs: <a href="/docs">/docs</a> · Health: <a href="/health">/health</a> · Uploaded images are processed in memory and are not stored by this service.</p>

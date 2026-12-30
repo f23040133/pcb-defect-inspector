@@ -4,7 +4,7 @@
 
 PCB Defect Inspector is an original project by [Myan Uddin](https://github.com/f23040133), connecting industrial visual anomaly detection with embedded systems and PCB design. It provides a complete software loop: synthetic defect generation, dataset export, anomaly localization, normal-only baselines, robustness analysis, browser web inspector, dashboard, API, ONNX export, latency benchmarking, and an ESP32-CAM capture client.
 
-> **Current status:** `v0.9.1` software-complete release with browser image testing, plus an unreleased DeepPCB public-data benchmark. On the official 500-image DeepPCB test split, the classical reference baseline reached class-agnostic box precision 0.489, recall 0.807, and F1 0.609 at IoU 0.33. Physical Raspberry Pi/ESP32 validation and Myan's own consented PCB photographs remain pending. Synthetic and DeepPCB results are not factory-performance claims.
+> **Current status:** `v0.10.0` public-data benchmark release. DeepPCB official test: classifier pipeline F1 0.827 at IoU 0.33 (precision 0.872, recall 0.786); DINOv2 PatchCore F1 0.660. VisA PCB normal-only mean image AUROC 0.877, AUPRO 0.716. Physical Raspberry Pi/ESP32 validation and Myan's own consented PCB photographs remain pending. Benchmark results are not factory-performance claims.
 
 ![Synthetic scratch defect localized by the reference detector](assets/demo-overlay.png)
 
@@ -142,6 +142,7 @@ See the [deployment guide](docs/DEPLOYMENT.md) and [ESP32-CAM firmware](firmware
 - [DeepPCB benchmark protocol](docs/DEEPPCB_BENCHMARK.md)
 - [DINOv2 PatchCore](docs/DINO_PATCHCORE.md)
 - [VisA PCB benchmark protocol](docs/VISA_BENCHMARK.md)
+- [Error analysis](docs/ERROR_ANALYSIS.md)
 - [Model card](docs/MODEL_CARD.md)
 - [Dataset card](docs/DATASET_CARD.md)
 - [Annotation protocol](docs/ANNOTATION_PROTOCOL.md)

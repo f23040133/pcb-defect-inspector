@@ -57,3 +57,19 @@ class WebInspectorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BenchmarkPanelTests(unittest.TestCase):
+    def test_payload_has_benchmark_results_and_box_labels(self):
+        payload = demo_payload("scratch")
+        self.assertEqual(len(payload["benchmark_results"]), 4)
+        best = payload["benchmark_results"][1]
+        self.assertEqual(best["f1_iou_0.33"], 0.827)
+        for box in payload["boxes"]:
+            self.assertEqual(box["label"], "anomaly")
+            self.assertIn("confidence", box)
+
+    def test_page_shows_model_comparison(self):
+        page = render_web_inspector("0.10.0")
+        self.assertIn("Model comparison", page)
+        self.assertIn("0.827", page)

@@ -62,7 +62,7 @@ def perspective_correct(
     if len(corners) != 4:
         raise ValueError("Exactly four board corners are required")
     width, height = output_size
-    target = [(0, 0), (width, 0), (width, height), (0, height)]
+    target = [(0.0, 0.0), (float(width), 0.0), (float(width), float(height)), (0.0, float(height))]
     coefficients = _perspective_coefficients(target, corners)
     rendered = Image.fromarray(np.asarray(image)[..., :3].astype(np.uint8)).transform(
         output_size,

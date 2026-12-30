@@ -1,7 +1,7 @@
 services:
   pcb-defect-inspector:
     build: .
-    image: pcb-defect-inspector:0.9.1
+    image: pcb-defect-inspector:0.10.0
     container_name: pcb-defect-inspector
     ports:
       - "127.0.0.1:8000:8000"

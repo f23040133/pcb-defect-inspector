@@ -27,7 +27,7 @@ def _mask_bbox(mask: np.ndarray) -> list[int] | None:
     if not np.any(mask):
         return None
     ys, xs = np.where(mask > 0)
-    return [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())]
+    return [int(np.min(xs)), int(np.min(ys)), int(np.max(xs)), int(np.max(ys))]
 
 
 def _yolo_line(category_id: int, bbox: list[int], width: int, height: int) -> str:
@@ -81,7 +81,7 @@ def export_synthetic_dataset(
         image_id = 1
         annotation_id = 1
 
-        classes: list[str | None] = [None, *DEFECT_TYPES]
+        classes: list = [None, *DEFECT_TYPES]
         for class_index, defect in enumerate(classes):
             for sample_index in range(per_class):
                 seed = (

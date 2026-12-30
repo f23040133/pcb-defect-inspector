@@ -11,20 +11,19 @@ import time
 import urllib.request
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 import numpy as np
 from PIL import Image
 
 from .deeppcb import (
-    _box_iou,
     _load_image,
     _match_boxes,
     _precision_recall_f1,
     discover_deeppcb_samples,
     peak_boxes,
 )
-from .detector import InspectionResult, topk_score
+from .detector import topk_score
 from .features import PatchFeatures, resize_heatmap
 from .models import PatchCoreLite
 
@@ -306,7 +305,8 @@ def benchmark_dino_patchcore_deeppcb(
         },
         "latency_ms_per_image": round(elapsed * 1000 / len(test_samples), 3),
         "limitations": [
-            "Template mode builds each memory bank from that board's aligned defect-free DeepPCB template; global mode uses trainval templates only.",
+            "Template mode builds each memory bank from that board's aligned "
+            "defect-free DeepPCB template; global mode uses trainval templates only.",
             "Peak parameters were selected on a held-out trainval validation split.",
             "Each DINOv2 tile is resized to 224x224, so very small defects may still lose detail.",
             "This is not factory performance or official class-aware mAP.",

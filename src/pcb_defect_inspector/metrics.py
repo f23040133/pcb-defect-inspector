@@ -97,7 +97,7 @@ def _connected_regions(mask: np.ndarray) -> list[np.ndarray]:
     visited = np.zeros(mask.shape, dtype=bool)
     regions: list[np.ndarray] = []
     height, width = mask.shape
-    for start_y, start_x in zip(*np.where(mask & ~visited)):
+    for start_y, start_x in zip(*np.where(mask & ~visited), strict=False):
         if visited[start_y, start_x]:
             continue
         queue: deque[tuple[int, int]] = deque([(int(start_y), int(start_x))])
@@ -138,7 +138,7 @@ def aupro(
     regions: list[tuple[int, np.ndarray]] = []
     negative_scores: list[np.ndarray] = []
     all_scores: list[np.ndarray] = []
-    for index, (heatmap, mask) in enumerate(zip(heatmaps, masks)):
+    for index, (heatmap, mask) in enumerate(zip(heatmaps, masks, strict=False)):
         binary = np.asarray(mask) > 0
         all_scores.append(np.asarray(heatmap, dtype=np.float32).ravel())
         negative_scores.append(np.asarray(heatmap, dtype=np.float32)[~binary])

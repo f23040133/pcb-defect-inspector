@@ -69,7 +69,7 @@ def translate_pair(
         pad_width = [(abs(dy), abs(dy)), (abs(dx), abs(dx))]
         if array.ndim == 3:
             pad_width.append((0, 0))
-        padded = np.pad(array, pad_width, mode=fill)
+        padded = np.pad(array, tuple(pad_width), mode=fill)  # type: ignore[call-overload]
         height, width = array.shape[:2]
         start_y = abs(dy) + dy
         start_x = abs(dx) + dx
@@ -96,7 +96,7 @@ def _perspective_coefficients(
     target: list[tuple[float, float]], source: list[tuple[float, float]]
 ) -> list[float]:
     matrix = []
-    for (x, y), (u, v) in zip(target, source):
+    for (x, y), (u, v) in zip(target, source, strict=False):
         matrix.append([x, y, 1, 0, 0, 0, -u * x, -u * y])
         matrix.append([0, 0, 0, x, y, 1, -v * x, -v * y])
     coefficients = np.linalg.solve(

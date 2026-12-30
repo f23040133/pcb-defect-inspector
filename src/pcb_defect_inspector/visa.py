@@ -84,3 +84,150 @@ def summarise_visa(root: Path) -> dict:
         "categories": summary,
         "total_samples": len(samples),
     }
+
+
+def _load_split_csv(root: Path) -> dict[str, tuple[str, str]]:
+    """Map image filename -> (split, label) from official 1cls.csv if present."""
+    import csv
+
+    for candidate in (root / "split_csv" / "1cls.csv", root.parent / "split_csv" / "1cls.csv"):
+        if not candidate.exists():
+            continue
+        mapping: dict[str, tuple[str, str]] = {}
+        with candidate.open(newline="") as handle:
+            for row in csv.DictReader(handle):
+                values = {str(k).lower(): str(v) for k, v in row.items() if k}
+                image = values.get("image") or values.get("filename") or ""
+                split = values.get("split", "")
+                label = values.get("label", "")
+                if image and split:
+                    obj = values.get("object", "")
+                    mapping[f"{obj}/{Path(image).name}"] = (split, label)
+        if mapping:
+            return mapping
+    return {}
+
+
+def benchmark_visa_dino(
+    root: Path,
+    model_path: Path,
+    *,
+    train_limit: int = 200,
+    test_limit: int | None = None,
+    tiles: int = 2,
+    memory_size: int = 4096,
+    seed: int = 7,
+) -> dict:
+    """Normal-only DINOv2 PatchCore benchmark per VisA PCB category.
+
+    Memory bank: seeded random coreset of L2-normalised DINOv2 patch tokens
+    from normal training images of the same category. Image score is the
+    mean of the top-16 patch distances. Pixel metrics use heatmaps/masks
+    downsampled to 128x128; best pixel F1 is a diagnostic threshold chosen
+    on the evaluated set and is labelled as such.
+    """
+    import time
+
+    import numpy as np
+    from PIL import Image
+
+    from .dino_patchcore import DinoV2OnnxExtractor
+    from .features import resize_heatmap
+    from .metrics import aupro, average_precision, best_f1_threshold, roc_auc
+
+    root = Path(root)
+    samples = discover_visa_samples(root)
+    split_map = _load_split_csv(root)
+    if split_map:
+        samples = [
+            VisASample(
+                s.category,
+                split_map.get(f"{s.category}/{s.image.name}", (s.split, s.label))[0],
+                "anomaly"
+                if split_map.get(f"{s.category}/{s.image.name}", ("", s.label))[1]
+                in {"anomaly", "bad", "1"}
+                else s.label,
+                s.image,
+                s.mask,
+            )
+            for s in samples
+        ]
+    extractor = DinoV2OnnxExtractor(model_path, tiles=tiles)
+    rng = np.random.default_rng(seed)
+
+    def load_image(path: Path) -> np.ndarray:
+        with Image.open(path) as image:
+            return np.asarray(image.convert("RGB"))
+
+    def tokens(path: Path) -> np.ndarray:
+        values = extractor.extract(load_image(path)).values.reshape(-1, 384)
+        return values / np.maximum(np.linalg.norm(values, axis=1, keepdims=True), 1e-9)
+
+    results: dict[str, dict] = {}
+    for category in PCB_CATEGORIES:
+        train = [
+            s for s in samples
+            if s.category == category and s.split == "train" and s.label == "normal"
+        ][:train_limit]
+        test = [s for s in samples if s.category == category and s.split == "test"]
+        if test_limit:
+            normals = [s for s in test if s.label == "normal"][: test_limit // 2]
+            anomalies = [s for s in test if s.label == "anomaly"][: test_limit - len(normals)]
+            test = normals + anomalies
+        if not train or not test:
+            continue
+        bank = np.concatenate([tokens(s.image) for s in train], axis=0)
+        if len(bank) > memory_size:
+            bank = bank[rng.choice(len(bank), memory_size, replace=False)]
+        labels, scores = [], []
+        heatmaps, masks = [], []
+        started = time.perf_counter()
+        for sample in test:
+            patch_tokens = tokens(sample.image)
+            distances = 1.0 - (patch_tokens @ bank.T).max(axis=1)
+            grid = int(round(np.sqrt(len(distances))))
+            heatmap = resize_heatmap(distances.reshape(grid, grid), (128, 128))
+            labels.append(1 if sample.label == "anomaly" else 0)
+            scores.append(float(np.mean(np.sort(distances)[-16:])))
+            if sample.label == "anomaly" and sample.mask is not None:
+                with Image.open(sample.mask) as mask_image:
+                    mask = np.asarray(mask_image.convert("L").resize((128, 128))) > 0
+                heatmaps.append(heatmap)
+                masks.append(mask)
+        latency = (time.perf_counter() - started) / len(test) * 1000
+        labels_array = np.asarray(labels)
+        pixel_labels = np.concatenate([m.ravel() for m in masks])
+        pixel_scores = np.concatenate([h.ravel() for h in heatmaps])
+        best = best_f1_threshold(heatmaps, masks)
+        results[category] = {
+            "train_normal_images": len(train),
+            "test_images": len(test),
+            "test_normal": int((labels_array == 0).sum()),
+            "test_anomaly": int((labels_array == 1).sum()),
+            "memory_bank_tokens": int(len(bank)),
+            "image_auroc": round(roc_auc(labels_array, np.asarray(scores)), 4),
+            "image_ap": round(average_precision(labels_array, np.asarray(scores)), 4),
+            "pixel_auroc": round(roc_auc(pixel_labels, pixel_scores), 4),
+            "aupro": round(aupro(heatmaps, masks), 4),
+            "best_pixel_f1_diagnostic": round(best["f1"], 4),
+            "latency_ms_per_image": round(latency, 1),
+        }
+    mean = {}
+    if results:
+        for key in ("image_auroc", "image_ap", "pixel_auroc", "aupro", "best_pixel_f1_diagnostic"):
+            mean[key] = round(float(np.mean([r[key] for r in results.values()])), 4)
+    return {
+        "benchmark": "VisA PCB DINOv2 PatchCore (normal-only)",
+        "dataset": "VisA (Visual Anomaly), Amazon Science",
+        "licence": "CC BY 4.0",
+        "model": "DINOv2 ViT-S/14 quantized ONNX, frozen",
+        "tiles_per_side": tiles,
+        "memory": "seeded random coreset of normal patch tokens per category",
+        "categories": results,
+        "mean": mean,
+        "limitations": [
+            "Train normals limited per category as reported; test split is the official one-class split.",
+            "Pixel metrics computed at 128x128; best pixel F1 threshold is diagnostic, not a deployment threshold.",
+            "Not factory performance.",
+        ],
+    }

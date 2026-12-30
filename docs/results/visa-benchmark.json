@@ -1,0 +1,74 @@
+{
+  "benchmark": "VisA PCB DINOv2 PatchCore (normal-only)",
+  "dataset": "VisA (Visual Anomaly), Amazon Science",
+  "licence": "CC BY 4.0",
+  "model": "DINOv2 ViT-S/14 quantized ONNX, frozen",
+  "tiles_per_side": 2,
+  "memory": "seeded random coreset of normal patch tokens per category",
+  "categories": {
+    "pcb1": {
+      "train_normal_images": 100,
+      "test_images": 200,
+      "test_normal": 100,
+      "test_anomaly": 100,
+      "memory_bank_tokens": 4096,
+      "image_auroc": 0.9076,
+      "image_ap": 0.8797,
+      "pixel_auroc": 0.9796,
+      "aupro": 0.8187,
+      "best_pixel_f1_diagnostic": 0.709,
+      "latency_ms_per_image": 720.5
+    },
+    "pcb2": {
+      "train_normal_images": 100,
+      "test_images": 200,
+      "test_normal": 100,
+      "test_anomaly": 100,
+      "memory_bank_tokens": 4096,
+      "image_auroc": 0.7496,
+      "image_ap": 0.7064,
+      "pixel_auroc": 0.8927,
+      "aupro": 0.6146,
+      "best_pixel_f1_diagnostic": 0.2276,
+      "latency_ms_per_image": 676.2
+    },
+    "pcb3": {
+      "train_normal_images": 100,
+      "test_images": 201,
+      "test_normal": 101,
+      "test_anomaly": 100,
+      "memory_bank_tokens": 4096,
+      "image_auroc": 0.8812,
+      "image_ap": 0.8897,
+      "pixel_auroc": 0.942,
+      "aupro": 0.6468,
+      "best_pixel_f1_diagnostic": 0.3709,
+      "latency_ms_per_image": 706.8
+    },
+    "pcb4": {
+      "train_normal_images": 100,
+      "test_images": 201,
+      "test_normal": 101,
+      "test_anomaly": 100,
+      "memory_bank_tokens": 4096,
+      "image_auroc": 0.9696,
+      "image_ap": 0.96,
+      "pixel_auroc": 0.9453,
+      "aupro": 0.7821,
+      "best_pixel_f1_diagnostic": 0.3459,
+      "latency_ms_per_image": 714.2
+    }
+  },
+  "mean": {
+    "image_auroc": 0.877,
+    "image_ap": 0.8589,
+    "pixel_auroc": 0.9399,
+    "aupro": 0.7155,
+    "best_pixel_f1_diagnostic": 0.4133
+  },
+  "limitations": [
+    "Train normals limited per category as reported; test split is the official one-class split.",
+    "Pixel metrics computed at 128x128; best pixel F1 threshold is diagnostic, not a deployment threshold.",
+    "Not factory performance."
+  ]
+}

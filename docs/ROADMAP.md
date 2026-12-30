@@ -33,7 +33,8 @@
 - [x] DeepPCB defect classifier false-positive filter
 - [x] DINOv2 PatchCore foundation-feature baseline
 - [x] VisA PCB loader and benchmark protocol
-- [ ] VisA PCB benchmark run
+- [x] VisA PCB benchmark run
+- [x] DeepPCB error analysis (docs/ERROR_ANALYSIS.md)
 - [x] Synthetic-to-real domain-gap study design
 
 ### Product and edge deployment

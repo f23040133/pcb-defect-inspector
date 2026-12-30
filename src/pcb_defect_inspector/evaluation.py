@@ -68,8 +68,8 @@ def evaluate_synthetic(
                 defect_detections += 1
 
     summary: dict[str, dict[str, float]] = {}
-    for defect, rows in per_defect.items():
-        summary[defect] = {
+    for defect_name, rows in per_defect.items():
+        summary[defect_name] = {
             metric: round(float(np.mean([row[metric] for row in rows])), 6)
             for metric in ("precision", "recall", "f1", "iou")
         }

@@ -2,7 +2,7 @@
 
 All notable changes to PCB Defect Inspector will be documented here.
 
-## [Unreleased]
+## [0.10.0] - 2026-12-31
 
 ### Added
 
@@ -11,6 +11,11 @@ All notable changes to PCB Defect Inspector will be documented here.
 - DeepPCB defect/background classifier; official-test F1 improved from 0.609 to 0.827 at IoU 0.33
 - DINOv2 ViT-S/14 PatchCore ONNX baseline; official-test F1 0.660 at IoU 0.33
 - VisA PCB loader, summary CLI and benchmark protocol (CC BY 4.0 dataset, not bundled)
+- VisA PCB DINOv2 PatchCore benchmark: mean image AUROC 0.877, pixel AUROC 0.940, AUPRO 0.716
+- Web inspector benchmark-evidence panel and per-box label/confidence
+- DeepPCB error analysis document
+- Ruff/mypy/coverage quality gates (62% branch coverage)
+- CV/LinkedIn package document
 - Alignment and peak-box DeepPCB baseline: full test F1 0.609 at IoU 0.33
 
 ## [0.9.1] - 2026-12-30

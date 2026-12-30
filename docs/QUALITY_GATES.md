@@ -73,3 +73,30 @@ A release requires:
 ## Review standard
 
 Large model, dataset, or architecture changes should be developed on a branch and reviewed through a pull request, even when the project has one maintainer. Small documentation and maintenance changes may go directly to `main` after tests pass.
+
+## Static checks and coverage
+
+Run before every push:
+
+```bash
+pip install ruff mypy coverage
+ruff check src tests
+PYTHONPATH=src mypy src/pcb_defect_inspector
+PYTHONPATH=src coverage run -m unittest discover -s tests
+coverage report
+```
+
+Configuration lives in `pyproject.toml` (`[tool.ruff]`, `[tool.mypy]`,
+`[tool.coverage.*]`). FastAPI `File`/`Form` defaults and embedded HTML
+templates have documented per-file lint exceptions.
+
+Measured 2026-12-31: ruff clean, mypy clean (23 source files), 28 tests
+passing, branch coverage **62%** overall. Coverage is dragged down by
+`cli.py` and `deeppcb_classifier.py`, which are exercised through benchmark
+runs rather than unit tests; core modules (synthetic, metrics, models,
+detector, classifier) are at 87–100%.
+
+GitHub Actions currently runs the test suite on Python 3.11/3.12. Adding
+ruff/mypy steps to `.github/workflows/tests.yml` is the next CI change; it
+must be made through the GitHub web editor because the API integration
+cannot write workflow files.

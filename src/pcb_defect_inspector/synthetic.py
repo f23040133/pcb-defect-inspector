@@ -329,7 +329,7 @@ def generate_pcb(
     bbox: list[int] | None = None
     if np.any(mask):
         ys, xs = np.where(mask > 0)
-        bbox = [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())]
+        bbox = [int(np.min(xs)), int(np.min(ys)), int(np.max(xs)), int(np.max(ys))]
 
     return SyntheticPCB(
         image=np.asarray(image, dtype=np.uint8),

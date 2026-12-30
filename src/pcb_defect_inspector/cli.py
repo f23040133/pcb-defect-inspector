@@ -13,14 +13,14 @@ from .benchmark import benchmark_latency, benchmark_models, create_failure_galle
 from .dashboard import generate_dashboard, load_json
 from .dataset import export_synthetic_dataset, validate_real_dataset
 from .deeppcb import benchmark_deeppcb
-from .visa import summarise_visa
 from .deeppcb_classifier import benchmark_deeppcb_classifier, train_deeppcb_classifier
-from .dino_patchcore import benchmark_dino_patchcore_deeppcb, download_dinov2_onnx
 from .detector import inspect_against_reference, inspect_image
+from .dino_patchcore import benchmark_dino_patchcore_deeppcb, download_dinov2_onnx
 from .evaluation import evaluate_synthetic
 from .models import build_baselines
 from .onnx_export import export_reference_detector_onnx
 from .synthetic import DEFECT_TYPES, generate_pcb
+from .visa import benchmark_visa_dino, summarise_visa
 from .visualize import create_overlay
 
 
@@ -128,6 +128,16 @@ def build_parser() -> argparse.ArgumentParser:
     visa.add_argument("--root", type=Path, required=True)
     visa.add_argument("--output", type=Path, default=None)
 
+    visa_benchmark = sub.add_parser(
+        "benchmark-visa", help="Benchmark DINOv2 PatchCore on VisA PCB categories"
+    )
+    visa_benchmark.add_argument("--root", type=Path, required=True)
+    visa_benchmark.add_argument("--model", type=Path, required=True)
+    visa_benchmark.add_argument("--train-limit", type=int, default=200)
+    visa_benchmark.add_argument("--test-limit", type=int, default=None)
+    visa_benchmark.add_argument("--tiles", type=int, default=2)
+    visa_benchmark.add_argument("--output", type=Path, default=None)
+
     download_dino = sub.add_parser(
         "download-dinov2", help="Download Apache-2.0 DINOv2 ViT-S/14 ONNX weights"
     )
@@ -188,7 +198,7 @@ def _latency_report(repeats: int) -> dict[str, object]:
     }
     for name, model in build_baselines().items():
         model.fit(train)
-        functions[name] = lambda fitted=model: fitted.inspect(defective.image)
+        functions[name] = (lambda fitted: lambda: fitted.inspect(defective.image))(model)
     return benchmark_latency(functions, repeats=repeats)
 
 
@@ -295,10 +305,20 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "inspect-visa":
-        result = summarise_visa(args.root)
+        visa_summary = summarise_visa(args.root)
         if args.output:
-            _write_json(args.output, result)
-        print(json.dumps(result, indent=2))
+            _save_json(visa_summary, args.output)
+        print(json.dumps(visa_summary, indent=2))
+        return 0
+
+    if args.command == "benchmark-visa":
+        visa_result = benchmark_visa_dino(
+            args.root, args.model, train_limit=args.train_limit,
+            test_limit=args.test_limit, tiles=args.tiles,
+        )
+        if args.output:
+            _save_json(visa_result, args.output)
+        print(json.dumps(visa_result, indent=2))
         return 0
 
     if args.command == "download-dinov2":
