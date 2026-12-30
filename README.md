@@ -29,6 +29,7 @@ PCB Defect Inspector is an original project by [Myan Uddin](https://github.com/f
 - Real-dataset validator, annotation protocol, model card, and domain-gap study design
 - DeepPCB public-dataset loader and reference-detector benchmark protocol
 - NumPy defect classifier that filters false positives and predicts six DeepPCB classes
+- DINOv2 PatchCore foundation-feature baseline through quantized ONNX
 
 ## Quick start
 
@@ -139,6 +140,7 @@ See the [deployment guide](docs/DEPLOYMENT.md) and [ESP32-CAM firmware](firmware
 - [Roadmap](docs/ROADMAP.md)
 - [Benchmark report](docs/BENCHMARK_REPORT.md)
 - [DeepPCB benchmark protocol](docs/DEEPPCB_BENCHMARK.md)
+- [DINOv2 PatchCore](docs/DINO_PATCHCORE.md)
 - [Model card](docs/MODEL_CARD.md)
 - [Dataset card](docs/DATASET_CARD.md)
 - [Annotation protocol](docs/ANNOTATION_PROTOCOL.md)
@@ -156,6 +158,7 @@ src/pcb_defect_inspector/
 ├── deeppcb.py       # DeepPCB loader and public-data benchmark
 ├── classifier.py    # defect/background crop classifier
 ├── deeppcb_classifier.py # classifier training and filtered benchmark
+├── dino_patchcore.py # DINOv2 ONNX PatchCore baseline
 ├── transforms.py    # augmentation and camera perturbations
 ├── alignment.py     # phase correlation and perspective correction
 ├── features.py      # patch descriptors and frozen ViT adapter

@@ -44,3 +44,7 @@ See [BENCHMARK_REPORT.md](BENCHMARK_REPORT.md) for protocol, metrics, robustness
 ## Owner
 
 Myan Uddin.
+
+## DINOv2 PatchCore baseline
+
+Frozen DINOv2 ViT-S/14 quantized ONNX features, 2x2 tiling, per-board template memory bank. DeepPCB official test: precision 0.630, recall 0.693, F1 0.660 at IoU 0.33. Weights are Apache-2.0 and downloaded separately; they are not bundled with this repository.

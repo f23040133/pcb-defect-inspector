@@ -31,6 +31,7 @@
 - [x] Real-dataset validator with consent and board-leakage checks
 - [x] DeepPCB loader and benchmark protocol
 - [x] DeepPCB defect classifier false-positive filter
+- [x] DINOv2 PatchCore foundation-feature baseline
 - [x] Synthetic-to-real domain-gap study design
 
 ### Product and edge deployment

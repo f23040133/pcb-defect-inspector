@@ -14,6 +14,7 @@ from .dashboard import generate_dashboard, load_json
 from .dataset import export_synthetic_dataset, validate_real_dataset
 from .deeppcb import benchmark_deeppcb
 from .deeppcb_classifier import benchmark_deeppcb_classifier, train_deeppcb_classifier
+from .dino_patchcore import benchmark_dino_patchcore_deeppcb, download_dinov2_onnx
 from .detector import inspect_against_reference, inspect_image
 from .evaluation import evaluate_synthetic
 from .models import build_baselines
@@ -119,6 +120,26 @@ def build_parser() -> argparse.ArgumentParser:
     classifier_benchmark.add_argument("--limit", type=int, default=None)
     classifier_benchmark.add_argument("--keep-threshold", type=float, default=0.5)
     classifier_benchmark.add_argument("--output", type=Path, default=None)
+
+    download_dino = sub.add_parser(
+        "download-dinov2", help="Download Apache-2.0 DINOv2 ViT-S/14 ONNX weights"
+    )
+    download_dino.add_argument("--output", type=Path, required=True)
+
+    dino_benchmark = sub.add_parser(
+        "benchmark-dino-patchcore", help="Benchmark DINOv2 PatchCore on DeepPCB"
+    )
+    dino_benchmark.add_argument("--root", type=Path, required=True)
+    dino_benchmark.add_argument("--model", type=Path, required=True)
+    dino_benchmark.add_argument("--train-limit", type=int, default=200)
+    dino_benchmark.add_argument("--validation-limit", type=int, default=100)
+    dino_benchmark.add_argument("--test-limit", type=int, default=None)
+    dino_benchmark.add_argument("--max-memory", type=int, default=4096)
+    dino_benchmark.add_argument("--tiles", type=int, default=2)
+    dino_benchmark.add_argument(
+        "--mode", choices=["template", "global"], default="template"
+    )
+    dino_benchmark.add_argument("--output", type=Path, default=None)
 
     robustness = sub.add_parser("robustness", help="Benchmark camera perturbations")
     robustness.add_argument("--samples-per-defect", type=int, default=6)
@@ -260,6 +281,27 @@ def main(argv: list[str] | None = None) -> int:
             split=args.split,
             limit=args.limit,
             keep_threshold=args.keep_threshold,
+        )
+        if args.output:
+            _save_json(report, args.output)
+        print(json.dumps(report, indent=2))
+        return 0
+
+    if args.command == "download-dinov2":
+        path = download_dinov2_onnx(args.output)
+        print(json.dumps({"model": str(path), "licence": "Apache-2.0"}, indent=2))
+        return 0
+
+    if args.command == "benchmark-dino-patchcore":
+        report = benchmark_dino_patchcore_deeppcb(
+            args.root,
+            args.model,
+            train_limit=args.train_limit,
+            validation_limit=args.validation_limit,
+            test_limit=args.test_limit,
+            max_memory=args.max_memory,
+            tiles=args.tiles,
+            mode=args.mode,
         )
         if args.output:
             _save_json(report, args.output)

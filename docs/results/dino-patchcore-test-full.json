@@ -1,0 +1,80 @@
+{
+  "benchmark": "DeepPCB DINOv2 PatchCore",
+  "model": "DINOv2 ViT-S/14 quantized ONNX",
+  "model_licence": "Apache-2.0",
+  "mode": "template",
+  "tiles_per_side": 2,
+  "train_template_images": 0,
+  "validation_images": 100,
+  "test_images": 500,
+  "memory_bank_size": 1024,
+  "selected_on_validation": {
+    "percentile": 99.9,
+    "peak_threshold": 0.65,
+    "box_size": 48,
+    "true_positives": 516,
+    "false_positives": 326,
+    "false_negatives": 203,
+    "precision": 0.612827,
+    "recall": 0.717663,
+    "f1": 0.661115
+  },
+  "image_detection_rate": 1.0,
+  "box_metrics": {
+    "iou_0.33": {
+      "true_positives": 2175,
+      "false_positives": 1279,
+      "false_negatives": 965,
+      "precision": 0.629705,
+      "recall": 0.692675,
+      "f1": 0.659691
+    },
+    "iou_0.50": {
+      "true_positives": 1102,
+      "false_positives": 2352,
+      "false_negatives": 2038,
+      "precision": 0.31905,
+      "recall": 0.350955,
+      "f1": 0.334243
+    }
+  },
+  "per_class_recall_iou_0.33": {
+    "copper": {
+      "matched": 415,
+      "total": 464,
+      "recall": 0.894397
+    },
+    "mousebite": {
+      "matched": 386,
+      "total": 586,
+      "recall": 0.658703
+    },
+    "open": {
+      "matched": 420,
+      "total": 659,
+      "recall": 0.637329
+    },
+    "pin-hole": {
+      "matched": 331,
+      "total": 470,
+      "recall": 0.704255
+    },
+    "short": {
+      "matched": 259,
+      "total": 478,
+      "recall": 0.541841
+    },
+    "spur": {
+      "matched": 364,
+      "total": 483,
+      "recall": 0.753623
+    }
+  },
+  "latency_ms_per_image": 1170.889,
+  "limitations": [
+    "Template mode builds each memory bank from that board's aligned defect-free DeepPCB template; global mode uses trainval templates only.",
+    "Peak parameters were selected on a held-out trainval validation split.",
+    "Each DINOv2 tile is resized to 224x224, so very small defects may still lose detail.",
+    "This is not factory performance or official class-aware mAP."
+  ]
+}
