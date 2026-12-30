@@ -13,6 +13,7 @@ from .benchmark import benchmark_latency, benchmark_models, create_failure_galle
 from .dashboard import generate_dashboard, load_json
 from .dataset import export_synthetic_dataset, validate_real_dataset
 from .deeppcb import benchmark_deeppcb
+from .visa import summarise_visa
 from .deeppcb_classifier import benchmark_deeppcb_classifier, train_deeppcb_classifier
 from .dino_patchcore import benchmark_dino_patchcore_deeppcb, download_dinov2_onnx
 from .detector import inspect_against_reference, inspect_image
@@ -120,6 +121,12 @@ def build_parser() -> argparse.ArgumentParser:
     classifier_benchmark.add_argument("--limit", type=int, default=None)
     classifier_benchmark.add_argument("--keep-threshold", type=float, default=0.5)
     classifier_benchmark.add_argument("--output", type=Path, default=None)
+
+    visa = sub.add_parser(
+        "inspect-visa", help="Summarise a local VisA PCB dataset copy"
+    )
+    visa.add_argument("--root", type=Path, required=True)
+    visa.add_argument("--output", type=Path, default=None)
 
     download_dino = sub.add_parser(
         "download-dinov2", help="Download Apache-2.0 DINOv2 ViT-S/14 ONNX weights"
@@ -285,6 +292,13 @@ def main(argv: list[str] | None = None) -> int:
         if args.output:
             _save_json(report, args.output)
         print(json.dumps(report, indent=2))
+        return 0
+
+    if args.command == "inspect-visa":
+        result = summarise_visa(args.root)
+        if args.output:
+            _write_json(args.output, result)
+        print(json.dumps(result, indent=2))
         return 0
 
     if args.command == "download-dinov2":

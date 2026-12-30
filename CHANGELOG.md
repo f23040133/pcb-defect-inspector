@@ -10,6 +10,7 @@ All notable changes to PCB Defect Inspector will be documented here.
 - DeepPCB benchmark protocol with licence and evidence-boundary notes
 - DeepPCB defect/background classifier; official-test F1 improved from 0.609 to 0.827 at IoU 0.33
 - DINOv2 ViT-S/14 PatchCore ONNX baseline; official-test F1 0.660 at IoU 0.33
+- VisA PCB loader, summary CLI and benchmark protocol (CC BY 4.0 dataset, not bundled)
 - Alignment and peak-box DeepPCB baseline: full test F1 0.609 at IoU 0.33
 
 ## [0.9.1] - 2026-12-30

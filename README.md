@@ -141,6 +141,7 @@ See the [deployment guide](docs/DEPLOYMENT.md) and [ESP32-CAM firmware](firmware
 - [Benchmark report](docs/BENCHMARK_REPORT.md)
 - [DeepPCB benchmark protocol](docs/DEEPPCB_BENCHMARK.md)
 - [DINOv2 PatchCore](docs/DINO_PATCHCORE.md)
+- [VisA PCB benchmark protocol](docs/VISA_BENCHMARK.md)
 - [Model card](docs/MODEL_CARD.md)
 - [Dataset card](docs/DATASET_CARD.md)
 - [Annotation protocol](docs/ANNOTATION_PROTOCOL.md)
