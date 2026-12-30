@@ -51,15 +51,15 @@ class DinoV2OnnxExtractor:
     """Extract 16x16 DINOv2 patch tokens from a 224x224 input."""
 
     def __init__(self, model_path: Path, *, input_size: int = 224, tiles: int = 1):
+        self.model_path = Path(model_path)
+        if not self.model_path.exists():
+            raise FileNotFoundError(f"DINOv2 ONNX model not found: {self.model_path}")
         try:
             import onnxruntime as ort
         except ImportError as exc:
             raise RuntimeError(
                 "Install optional dependencies with: pip install 'pcb-defect-inspector[onnx]'"
             ) from exc
-        self.model_path = Path(model_path)
-        if not self.model_path.exists():
-            raise FileNotFoundError(f"DINOv2 ONNX model not found: {self.model_path}")
         self.input_size = input_size
         if tiles < 1:
             raise ValueError("tiles must be at least 1")
