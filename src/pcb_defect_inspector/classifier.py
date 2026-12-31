@@ -119,6 +119,7 @@ class SoftmaxClassifier:
     mean: np.ndarray
     scale: np.ndarray
     class_names: tuple[str, ...] = CLASS_NAMES
+    keep_threshold: float = 0.5
 
     def predict_proba(self, features: np.ndarray) -> np.ndarray:
         x = (np.asarray(features, dtype=np.float32) - self.mean) / self.scale
@@ -137,18 +138,23 @@ class SoftmaxClassifier:
             mean=self.mean,
             scale=self.scale,
             class_names=np.asarray(self.class_names),
+            keep_threshold=np.asarray(self.keep_threshold, dtype=np.float32),
         )
         return path
 
     @classmethod
     def load(cls, path: Path) -> SoftmaxClassifier:
         with np.load(path, allow_pickle=False) as data:
+            keep_threshold = (
+                float(data["keep_threshold"]) if "keep_threshold" in data else 0.5
+            )
             return cls(
                 weights=data["weights"],
                 bias=data["bias"],
                 mean=data["mean"],
                 scale=data["scale"],
                 class_names=tuple(str(x) for x in data["class_names"]),
+                keep_threshold=keep_threshold,
             )
 
 

@@ -19,6 +19,16 @@ from PIL import Image
 from .alignment import align_to_reference
 from .detector import inspect_against_reference
 from .metrics import pixel_metrics
+from .protocol import (
+    bootstrap_box_metrics_ci,
+    deeppcb_group_id,
+    deeppcb_group_overlap,
+    load_rgb_image,
+    match_boxes,
+    precision_recall_f1,
+    split_by_group,
+)
+from .provenance import provenance
 
 DEEPPCB_CLASSES = {
     1: "open",
@@ -176,58 +186,6 @@ def discover_deeppcb_samples(
     return samples
 
 
-def _load_image(path: Path) -> np.ndarray:
-    with Image.open(path) as image:
-        return np.asarray(image.convert("RGB"), dtype=np.uint8)
-
-
-def _box_iou(a: dict[str, Any], b: dict[str, Any]) -> float:
-    x_min = max(int(a["x_min"]), int(b["x_min"]))
-    y_min = max(int(a["y_min"]), int(b["y_min"]))
-    x_max = min(int(a["x_max"]), int(b["x_max"]))
-    y_max = min(int(a["y_max"]), int(b["y_max"]))
-    intersection = max(0, x_max - x_min + 1) * max(0, y_max - y_min + 1)
-    area_a = (int(a["x_max"]) - int(a["x_min"]) + 1) * (
-        int(a["y_max"]) - int(a["y_min"]) + 1
-    )
-    area_b = (int(b["x_max"]) - int(b["x_min"]) + 1) * (
-        int(b["y_max"]) - int(b["y_min"]) + 1
-    )
-    union = area_a + area_b - intersection
-    return intersection / union if union else 0.0
-
-
-def _match_boxes(
-    predicted: list[dict[str, Any]],
-    actual: tuple[dict[str, int | str], ...],
-    iou_threshold: float,
-) -> tuple[int, set[int]]:
-    pairs = []
-    for pred_index, pred in enumerate(predicted):
-        for actual_index, truth in enumerate(actual):
-            iou = _box_iou(pred, truth)
-            if iou >= iou_threshold:
-                pairs.append((iou, pred_index, actual_index))
-    used_pred: set[int] = set()
-    used_actual: set[int] = set()
-    for _, pred_index, actual_index in sorted(pairs, reverse=True):
-        if pred_index not in used_pred and actual_index not in used_actual:
-            used_pred.add(pred_index)
-            used_actual.add(actual_index)
-    return len(used_actual), used_actual
-
-
-def _precision_recall_f1(tp: int, fp: int, fn: int) -> dict[str, float]:
-    precision = tp / (tp + fp) if tp + fp else 0.0
-    recall = tp / (tp + fn) if tp + fn else 0.0
-    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
-    return {
-        "precision": round(precision, 6),
-        "recall": round(recall, 6),
-        "f1": round(f1, 6),
-    }
-
-
 def peak_boxes(
     heatmap: np.ndarray,
     *,
@@ -287,6 +245,104 @@ def peak_boxes(
     return boxes
 
 
+def _load_aligned_pair(
+    sample: DeepPCBSample, *, align: bool = True
+) -> tuple[np.ndarray, np.ndarray]:
+    image = load_rgb_image(sample.test_image)
+    template = load_rgb_image(sample.template_image)
+    if image.shape != template.shape:
+        template = np.asarray(
+            Image.fromarray(template).resize(
+                (image.shape[1], image.shape[0]), Image.Resampling.LANCZOS
+            ),
+            dtype=np.uint8,
+        )
+    if align:
+        image, _shift = align_to_reference(image, template)
+    return image, template
+
+
+def sweep_deeppcb_peak_parameters(
+    root: Path,
+    *,
+    limit: int | None = None,
+    threshold: float = 0.18,
+    align: bool = True,
+    val_fraction: float = 0.2,
+    peak_thresholds: tuple[float, ...] = (0.80, 0.85, 0.90, 0.95),
+    box_sizes: tuple[int, ...] = (32, 48, 64),
+    max_boxes: int = 20,
+) -> dict[str, Any]:
+    """Sweep peak-box parameters on a held-out group-split validation subset of trainval."""
+
+    trainval = discover_deeppcb_samples(root, split="trainval")
+    train_samples, val_samples = split_by_group(
+        trainval, group_key=lambda s: deeppcb_group_id(s.test_image), val_fraction=val_fraction
+    )
+    if limit is not None:
+        val_samples = val_samples[:limit]
+    cached = []
+    for sample in val_samples:
+        image, template = _load_aligned_pair(sample, align=align)
+        result = inspect_against_reference(image, template, threshold=threshold)
+        cached.append((sample, result.heatmap))
+
+    rows: list[dict[str, Any]] = []
+    best: dict[str, Any] | None = None
+    for peak_threshold in peak_thresholds:
+        for box_size in box_sizes:
+            tp = fp = fn = 0
+            for sample, heatmap in cached:
+                predicted = peak_boxes(
+                    heatmap,
+                    peak_threshold=peak_threshold,
+                    box_size=box_size,
+                    suppression_radius=box_size,
+                    max_boxes=max_boxes,
+                )
+                matched, _ = match_boxes(predicted, sample.boxes, 0.33)
+                tp += matched
+                fp += len(predicted) - matched
+                fn += len(sample.boxes) - matched
+            row = {
+                "peak_threshold": peak_threshold,
+                "box_size": box_size,
+                "suppression_radius": box_size,
+                "true_positives": tp,
+                "false_positives": fp,
+                "false_negatives": fn,
+                **precision_recall_f1(tp, fp, fn),
+            }
+            rows.append(row)
+            if best is None or row["f1"] > best["f1"]:
+                best = row
+    assert best is not None
+    return {
+        "benchmark": "DeepPCB peak-parameter validation sweep",
+        "dataset": "DeepPCB",
+        "split": "trainval (held-out group validation split)",
+        "train_groups": sorted({deeppcb_group_id(s.test_image) for s in train_samples}),
+        "validation_groups": sorted({deeppcb_group_id(s.test_image) for s in val_samples}),
+        "validation_images": len(val_samples),
+        "ground_truth_boxes": sum(len(s.boxes) for s in val_samples),
+        "selected": best,
+        "sweep": rows,
+        "provenance": provenance(
+            {
+                "root": root,
+                "limit": limit,
+                "threshold": threshold,
+                "align": align,
+                "val_fraction": val_fraction,
+                "peak_thresholds": list(peak_thresholds),
+                "box_sizes": list(box_sizes),
+                "max_boxes": max_boxes,
+            },
+            dataset={"name": "DeepPCB", "licence": "research-use only"},
+        ),
+    }
+
+
 def benchmark_deeppcb(
     root: Path,
     *,
@@ -309,6 +365,7 @@ def benchmark_deeppcb(
 
     samples = discover_deeppcb_samples(root, split=split, limit=limit)
     totals = {0.33: [0, 0, 0], 0.5: [0, 0, 0]}  # tp, fp, fn
+    per_image_counts: dict[float, list[tuple[int, int, int]]] = {0.33: [], 0.5: []}
     class_totals: dict[str, list[int]] = defaultdict(lambda: [0, 0])  # matched, total
     pixel_rows: list[dict[str, float]] = []
     detected_images = 0
@@ -316,17 +373,7 @@ def benchmark_deeppcb(
     started = time.perf_counter()
 
     for sample in samples:
-        image = _load_image(sample.test_image)
-        template = _load_image(sample.template_image)
-        if image.shape != template.shape:
-            template = np.asarray(
-                Image.fromarray(template).resize(
-                    (image.shape[1], image.shape[0]), Image.Resampling.LANCZOS
-                ),
-                dtype=np.uint8,
-            )
-        if align:
-            image, _shift = align_to_reference(image, template)
+        image, template = _load_aligned_pair(sample, align=align)
         result = inspect_against_reference(image, template, threshold=threshold)
         if box_method == "peak":
             predicted_boxes = peak_boxes(
@@ -345,10 +392,13 @@ def benchmark_deeppcb(
             detected_images += 1
 
         for iou_threshold, counts in totals.items():
-            tp, matched = _match_boxes(predicted_boxes, sample.boxes, iou_threshold)
+            tp, matched = match_boxes(predicted_boxes, sample.boxes, iou_threshold)
+            fp_i = len(predicted_boxes) - tp
+            fn_i = len(sample.boxes) - tp
             counts[0] += tp
-            counts[1] += len(predicted_boxes) - tp
-            counts[2] += len(sample.boxes) - tp
+            counts[1] += fp_i
+            counts[2] += fn_i
+            per_image_counts[iou_threshold].append((tp, fp_i, fn_i))
             if iou_threshold == 0.33:
                 for index, truth in enumerate(sample.boxes):
                     class_totals[str(truth["class_name"])][1] += 1
@@ -365,8 +415,19 @@ def benchmark_deeppcb(
         pixel_rows.append(pixel_metrics(result.heatmap >= threshold, box_mask))
 
     elapsed = time.perf_counter() - started
+    overlap = None
+    if split == "test":
+        try:
+            tv = discover_deeppcb_samples(root, split="trainval")
+            overlap = deeppcb_group_overlap(
+                [s.test_image for s in tv], [s.test_image for s in samples]
+            )
+        except ValueError:
+            overlap = None
+
     return {
         "benchmark": "DeepPCB reference-difference",
+        "supervision": "template",
         "dataset": "DeepPCB",
         "split": split,
         "samples": len(samples),
@@ -385,7 +446,8 @@ def benchmark_deeppcb(
                 "true_positives": counts[0],
                 "false_positives": counts[1],
                 "false_negatives": counts[2],
-                **_precision_recall_f1(*counts),
+                **precision_recall_f1(*counts),
+                "bootstrap_95_ci": bootstrap_box_metrics_ci(per_image_counts[iou]),
             }
             for iou, counts in totals.items()
         },
@@ -401,6 +463,7 @@ def benchmark_deeppcb(
             metric: round(float(np.mean([row[metric] for row in pixel_rows])), 6)
             for metric in ("precision", "recall", "f1", "iou")
         },
+        "group_overlap": overlap,
         "latency_ms_per_image": round(elapsed * 1000 / len(samples), 3),
         "limitations": [
             "DeepPCB is research-use data and is not redistributed with this project.",
@@ -409,4 +472,20 @@ def benchmark_deeppcb(
             "Pixel metrics use filled annotation boxes, not true defect masks.",
             "All benchmark images contain defects, so this run does not estimate normal-board false-positive rate.",
         ],
+        "provenance": provenance(
+            {
+                "root": root,
+                "split": split,
+                "limit": limit,
+                "threshold": threshold,
+                "align": align,
+                "box_method": box_method,
+                "peak_threshold": peak_threshold,
+                "box_size": box_size,
+                "suppression_radius": suppression_radius,
+                "max_boxes": max_boxes,
+            },
+            dataset={"name": "DeepPCB", "licence": "research-use only"},
+            seed=42,
+        ),
     }

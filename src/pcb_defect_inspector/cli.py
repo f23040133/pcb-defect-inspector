@@ -12,7 +12,7 @@ from PIL import Image
 from .benchmark import benchmark_latency, benchmark_models, create_failure_gallery, robustness_benchmark
 from .dashboard import generate_dashboard, load_json
 from .dataset import export_synthetic_dataset, validate_real_dataset
-from .deeppcb import benchmark_deeppcb
+from .deeppcb import benchmark_deeppcb, sweep_deeppcb_peak_parameters
 from .deeppcb_classifier import benchmark_deeppcb_classifier, train_deeppcb_classifier
 from .detector import inspect_against_reference, inspect_image
 from .dino_patchcore import benchmark_dino_patchcore_deeppcb, download_dinov2_onnx
@@ -102,6 +102,15 @@ def build_parser() -> argparse.ArgumentParser:
     deeppcb.add_argument("--max-boxes", type=int, default=20)
     deeppcb.add_argument("--output", type=Path, default=None)
 
+    peak_sweep = sub.add_parser(
+        "sweep-deeppcb-peaks", help="Sweep DeepPCB peak-box parameters on group-split validation"
+    )
+    peak_sweep.add_argument("--root", type=Path, required=True)
+    peak_sweep.add_argument("--limit", type=int, default=None)
+    peak_sweep.add_argument("--threshold", type=float, default=0.18)
+    peak_sweep.add_argument("--no-align", action="store_true")
+    peak_sweep.add_argument("--output", type=Path, default=None)
+
     train_classifier = sub.add_parser(
         "train-deeppcb-classifier", help="Train defect/false-positive classifier"
     )
@@ -119,7 +128,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--split", choices=["train", "trainval", "test", "all"], default="test"
     )
     classifier_benchmark.add_argument("--limit", type=int, default=None)
-    classifier_benchmark.add_argument("--keep-threshold", type=float, default=0.5)
+    classifier_benchmark.add_argument(
+        "--keep-threshold", type=float, default=None,
+        help="Optional override; defaults to keep_threshold stored in the .npz model",
+    )
+    classifier_benchmark.add_argument(
+        "--export-predictions", type=Path, default=None,
+        help="Optional directory to export x1,y1,x2,y2,confidence,type predictions + submit.zip",
+    )
     classifier_benchmark.add_argument("--output", type=Path, default=None)
 
     visa = sub.add_parser(
@@ -291,6 +307,18 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, indent=2))
         return 0
 
+    if args.command == "sweep-deeppcb-peaks":
+        report = sweep_deeppcb_peak_parameters(
+            args.root,
+            limit=args.limit,
+            threshold=args.threshold,
+            align=not args.no_align,
+        )
+        if args.output:
+            _save_json(report, args.output)
+        print(json.dumps(report, indent=2))
+        return 0
+
     if args.command == "train-deeppcb-classifier":
         report = train_deeppcb_classifier(
             args.root, args.output, epochs=args.epochs
@@ -307,6 +335,7 @@ def main(argv: list[str] | None = None) -> int:
             split=args.split,
             limit=args.limit,
             keep_threshold=args.keep_threshold,
+            export_predictions_dir=args.export_predictions,
         )
         if args.output:
             _save_json(report, args.output)
