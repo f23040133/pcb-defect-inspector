@@ -21,6 +21,7 @@ from .evaluation import evaluate_synthetic
 from .models import build_baselines
 from .onnx_export import export_reference_detector_onnx
 from .revision import create_revision_sample_figure, export_revision_dataset
+from .revision_features import run_revision_phase_c_from_dir
 from .revision_verifier import run_revision_phase_b_from_dir
 from .synthetic import DEFECT_TYPES, generate_pcb
 from .visa import ablate_visa_dino, benchmark_visa_dino, summarise_visa
@@ -108,6 +109,17 @@ def build_parser() -> argparse.ArgumentParser:
     bench_rev.add_argument("--seed", type=int, default=42)
     bench_rev.add_argument("--no-stress-test", action="store_true")
     bench_rev.add_argument("--output", type=Path, default=None)
+
+    bench_rev_c = sub.add_parser(
+        "benchmark-revision-phase-c",
+        help="Run Phase C registration + feature-space ECO verifiers across perturbation severities",
+    )
+    bench_rev_c.add_argument("--root", type=Path, required=True)
+    bench_rev_c.add_argument("--dinov2-model", type=Path, default=None)
+    bench_rev_c.add_argument("--no-siamese-cnn", action="store_true")
+    bench_rev_c.add_argument("--bootstrap-resamples", type=int, default=1000)
+    bench_rev_c.add_argument("--seed", type=int, default=42)
+    bench_rev_c.add_argument("--output", type=Path, default=None)
 
     validate = sub.add_parser("validate-dataset", help="Validate a real PCB dataset")
     validate.add_argument("--root", type=Path, required=True)
@@ -377,6 +389,19 @@ def main(argv: list[str] | None = None) -> int:
             args.root,
             n_bootstrap=args.bootstrap_resamples,
             include_stress_test=not args.no_stress_test,
+            seed=args.seed,
+        )
+        if args.output:
+            _save_json(report, args.output)
+        print(json.dumps(report, indent=2))
+        return 0
+
+    if args.command == "benchmark-revision-phase-c":
+        report = run_revision_phase_c_from_dir(
+            args.root,
+            dinov2_model_path=args.dinov2_model,
+            include_siamese_cnn=not args.no_siamese_cnn,
+            n_bootstrap=args.bootstrap_resamples,
             seed=args.seed,
         )
         if args.output:
