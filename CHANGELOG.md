@@ -2,6 +2,16 @@
 
 All notable changes to PCB Defect Inspector will be documented here.
 
+## [Unreleased]
+
+### Fixed
+
+- **VisA pixel metrics & split mapping (`visa.py`)**: included normal test images with all-zero masks in pixel AUROC and AUPRO, switched mask resizing to `NEAREST` (preventing bilinear dilation), keyed `split_csv/1cls.csv` by root-relative path with loud failure on unmapped images or missing masks, recorded dataset layout and SHA-256 provenance, and added per-category checkpointing (`--categories`, `--checkpoint-dir`).
+- **AUPRO calculation (`metrics.py`)**: replaced coarse 40-threshold truncation with a 256-threshold monotone PRO curve and linear interpolation at `max_fpr = 0.3` (unit-tested: random scores give 0.15 ± 0.01, perfect scores give 1.0); vectorised `roc_auc` tie-averaged ranking.
+- **Re-ran VisA PCB benchmark (full official training normals, 3 seeds)**: DINOv2 kNN patch memory reached mean image AUROC **0.872 ± 0.006**, image AP **0.859 ± 0.010**, pixel AUROC **0.965 ± 0.001**, AUPRO **0.814 ± 0.003**, best pixel F1 (diagnostic) **0.395 ± 0.006**.
+- **Method naming & placeholder fix (`dino_patchcore.py`, `visa.py`, docs, `web.py`)**: renamed VisA baseline to **DINOv2 kNN patch memory** and DeepPCB template mode to **DINOv2 template feature difference**; replaced placeholder `memory_bank_size` in template mode with `null` plus actual `reference_tokens_per_image`.
+- **Documentation honesty**: added explicit "class-agnostic box F1 at IoU 0.33" wording, DeepPCB authors' 98.6% mAP / 98.2% class-aware F-score context, and `Supervision` columns across comparison tables; removed web "defect label/confidence" overstatement; fixed "Five" → "Six" inspection methods; labelled synthetic AUROC 1.000 as a pipeline sanity check; changed ESP32-CAM status to "untested firmware draft".
+
 ## [0.10.0] - 2026-12-31
 
 ### Added

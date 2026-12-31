@@ -4,7 +4,7 @@ This firmware turns an AI-Thinker ESP32-CAM into a capture client for the PCB De
 
 ## Status
 
-Software package complete; physical-board validation is pending because it requires Myan's ESP32-CAM hardware, a fixed camera mount, controlled lighting, and real PCB photographs. No hardware latency or accuracy claim is made yet.
+**Untested firmware draft.** This sketch has not been compiled against the ESP32 Arduino core or validated on physical hardware yet; hardware validation requires Myan's ESP32-CAM board, a fixed camera mount, controlled lighting, and real PCB photographs. No hardware latency or accuracy claim is made.
 
 ## Setup
 

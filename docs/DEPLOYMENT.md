@@ -80,7 +80,7 @@ No Raspberry Pi latency claim is made until measured on Myan's hardware.
 
 ## ESP32-CAM
 
-The firmware package is in `firmware/esp32_cam_inspector/`. It captures JPEG frames and posts them to the API. Physical validation requires the board, camera mount, lighting rig, and real PCB images.
+`firmware/esp32_cam_inspector/` contains an **untested firmware draft** that captures JPEG frames and posts them to the API. It has not yet been compiled or validated on physical hardware; hardware validation requires the board, camera mount, lighting rig, and real PCB images.
 
 ## Production checklist
 

@@ -16,17 +16,17 @@ Protocol: 10 normal boards and 40 defective boards at 640x480, threshold 0.18, a
 - Defective-board detection: **40/40**
 - Normal false positives: **0/10**
 
-## Normal-only model comparison
+## Normal-only model comparison (pipeline sanity check)
 
 Protocol: one synthetic board product, 12 normal camera/lighting variants for training, 40 test images (8 normal and 8 per defect), 320x240, patch size 16. Training and test augmentation seeds are disjoint.
 
-| Model | Image AUROC | Image AP | Pixel AUROC | Pixel AUPRO | Best pixel F1 |
-|---|---:|---:|---:|---:|---:|
-| PatchCore-lite | 1.000 | 1.000 | 0.981 | 0.937 | 0.564 |
-| PaDiM | 1.000 | 1.000 | 0.901 | 0.671 | 0.209 |
-| Prototype residual | 1.000 | 1.000 | 0.964 | 0.906 | 0.528 |
+| Model | Supervision | Image AUROC (sanity check) | Image AP | Pixel AUROC | Pixel AUPRO | Best pixel F1 |
+|---|---|---:|---:|---:|---:|---:|
+| PatchCore-lite | none (normal-only) | 1.000 | 1.000 | 0.981 | 0.937 | 0.564 |
+| PaDiM | none (normal-only) | 1.000 | 1.000 | 0.901 | 0.671 | 0.209 |
+| Prototype residual | none (normal-only) | 1.000 | 1.000 | 0.964 | 0.906 | 0.528 |
 
-Interpretation: image-level separation is easy in this controlled same-product synthetic setting. Pixel localization is the discriminating metric. PatchCore-lite localizes best, prototype residual is close, and the compact PaDiM implementation is weakest at pixel level. Best-F1 thresholds are diagnostic values selected on the benchmark set, not deployment thresholds.
+Interpretation: image-level AUROC 1.000 is a **pipeline sanity check** — separation is trivial in this controlled same-product synthetic setting. Pixel localization is the discriminating metric. PatchCore-lite localizes best, prototype residual is close, and the compact PaDiM implementation is weakest at pixel level. Best-F1 thresholds are diagnostic values selected on the benchmark set, not deployment thresholds.
 
 ## Robustness
 
