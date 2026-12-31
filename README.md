@@ -181,6 +181,7 @@ pcb-defect-inspector/
 │   ├── detector.py            # Reference-difference detector & vectorised connected boxes
 │   ├── alignment.py           # Sub-pixel / integer phase-correlation board alignment
 │   ├── models.py              # Normal-only synthetic baselines (PatchCore-lite, Prototype, PaDiM)
+│   ├── revision.py            # ECO-conditioned paired Rev-A/Rev-B pilot dataset generator
 │   ├── protocol.py            # Shared IoU matching, group splits & 95% bootstrap CIs
 │   ├── metrics.py             # AUROC, AP & 256-threshold linearly interpolated AUPRO
 │   ├── provenance.py          # Git SHA, package versions & SHA-256 file provenance
@@ -189,7 +190,7 @@ pcb-defect-inspector/
 │   └── cli.py                 # Unified `pcb-inspector` CLI
 ├── docs/                      # Technical report (PDF + MD), benchmark protocols & result JSONs
 ├── firmware/esp32_cam_inspector/ # Untested ESP32-CAM capture-and-POST firmware draft
-├── tests/                     # 57 unit & end-to-end tests (75% branch coverage)
+├── tests/                     # Unit & end-to-end tests (ruff + mypy in CI)
 └── Dockerfile & docker-compose.yml
 ```
 
@@ -202,6 +203,7 @@ pcb-defect-inspector/
 | **[Technical Report (PDF)](docs/TECHNICAL_REPORT.pdf)** · **[Markdown](docs/TECHNICAL_REPORT.md)** | 6-page academic report: architecture rationale, protocols, SOTA comparison & ablations |
 | [DeepPCB Benchmark](docs/DEEPPCB_BENCHMARK.md) | Group-split sweeps, `SiameseDefectCNN`, official class-aware mAP/F-score & split audit |
 | [VisA Benchmark](docs/VISA_BENCHMARK.md) | Corrected pixel protocol, `pcb1`–`pcb4` results & 3-seed coreset/aggregation ablation |
+| [Revision-Aware ECO Pilot](docs/REVISION_AWARE.md) · [Data Card](docs/REVISION_DATASET_CARD.md) | Phase A research pilot: paired `Rev-A`/`Rev-B` + structured ECO generator & kill criteria |
 | [DINOv2 Template Feature Diff](docs/DINO_PATCHCORE.md) | Training-free foundation-feature baseline on DeepPCB |
 | [Error Analysis](docs/ERROR_ANALYSIS.md) | Weak-class breakdown (`mousebite`, `pin-hole`) & classical proposal-recall ceiling |
 | [Synthetic Benchmark Report](docs/BENCHMARK_REPORT.md) | Controlled synthetic sanity checks, perturbation robustness & CPU latency |

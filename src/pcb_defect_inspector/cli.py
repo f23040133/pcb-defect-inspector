@@ -20,6 +20,7 @@ from .dino_patchcore import benchmark_dino_patchcore_deeppcb, download_dinov2_on
 from .evaluation import evaluate_synthetic
 from .models import build_baselines
 from .onnx_export import export_reference_detector_onnx
+from .revision import create_revision_sample_figure, export_revision_dataset
 from .synthetic import DEFECT_TYPES, generate_pcb
 from .visa import ablate_visa_dino, benchmark_visa_dino, summarise_visa
 from .visualize import create_overlay
@@ -76,6 +77,26 @@ def build_parser() -> argparse.ArgumentParser:
     export_dataset.add_argument("--seed-start", type=int, default=10_000)
     export_dataset.add_argument("--width", type=int, default=640)
     export_dataset.add_argument("--height", type=int, default=480)
+
+    export_rev = sub.add_parser(
+        "export-revision-pilot",
+        help="Export ECO-conditioned paired Rev-A/Rev-B synthetic pilot dataset",
+    )
+    export_rev.add_argument("--output", type=Path, required=True)
+    export_rev.add_argument("--train-samples", type=int, default=120)
+    export_rev.add_argument("--validation-samples", type=int, default=40)
+    export_rev.add_argument("--test-samples", type=int, default=40)
+    export_rev.add_argument("--seed-start", type=int, default=500_000)
+    export_rev.add_argument("--width", type=int, default=640)
+    export_rev.add_argument("--height", type=int, default=480)
+    export_rev.add_argument("--summary-output", type=Path, default=None)
+
+    rev_fig = sub.add_parser(
+        "revision-figure",
+        help="Render 7-row contact sheet of ECO revision hard-case categories",
+    )
+    rev_fig.add_argument("--output", type=Path, required=True)
+    rev_fig.add_argument("--seed-start", type=int, default=700_000)
 
     validate = sub.add_parser("validate-dataset", help="Validate a real PCB dataset")
     validate.add_argument("--root", type=Path, required=True)
@@ -312,6 +333,32 @@ def main(argv: list[str] | None = None) -> int:
             seed_start=args.seed_start, width=args.width, height=args.height,
         )
         print(json.dumps(report, indent=2))
+        return 0
+
+    if args.command == "export-revision-pilot":
+        report = export_revision_dataset(
+            args.output,
+            split_counts={
+                "train": args.train_samples,
+                "validation": args.validation_samples,
+                "test": args.test_samples,
+            },
+            seed_start=args.seed_start,
+            width=args.width,
+            height=args.height,
+        )
+        if args.summary_output:
+            _save_json(report, args.summary_output)
+        print(json.dumps(report, indent=2))
+        return 0
+
+    if args.command == "revision-figure":
+        print(
+            json.dumps(
+                create_revision_sample_figure(args.output, seed_start=args.seed_start),
+                indent=2,
+            )
+        )
         return 0
 
     if args.command == "validate-dataset":

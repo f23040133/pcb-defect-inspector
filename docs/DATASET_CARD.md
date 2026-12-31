@@ -30,3 +30,7 @@ The generator does not model real solder reflectance, component height, shadows,
 ## Real dataset
 
 No real PCB images are redistributed in this release. The repository includes an annotation protocol and validator for a future consented dataset. Board-level split separation and consent metadata are mandatory.
+
+## ECO-conditioned revision pilot dataset (`revision-eco-pilot-v1`)
+
+For paired `Rev-A` / `Rev-B` boards conditioned on structured Engineering Change Orders (ECOs) across 7 hard-case categories, see [`docs/REVISION_DATASET_CARD.md`](REVISION_DATASET_CARD.md) and [`docs/REVISION_AWARE.md`](REVISION_AWARE.md).
