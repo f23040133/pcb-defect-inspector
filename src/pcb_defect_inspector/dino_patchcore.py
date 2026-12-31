@@ -14,7 +14,6 @@ downloaded by the user and are not bundled with this repository.
 
 from __future__ import annotations
 
-import hashlib
 import time
 import urllib.request
 from collections import defaultdict
@@ -24,16 +23,18 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from .deeppcb import (
-    _load_image,
-    _match_boxes,
-    _precision_recall_f1,
-    discover_deeppcb_samples,
-    peak_boxes,
-)
+from .deeppcb import discover_deeppcb_samples, peak_boxes
 from .detector import topk_score
 from .features import PatchFeatures, resize_heatmap
 from .models import PatchCoreLite
+from .protocol import (
+    bootstrap_box_metrics_ci,
+    deeppcb_group_id,
+    load_rgb_image,
+    match_boxes,
+    precision_recall_f1,
+    split_by_group,
+)
 
 DEFAULT_MODEL_URL = (
     "https://huggingface.co/Xenova/dinov2-small/resolve/main/"
@@ -78,30 +79,9 @@ class DinoV2OnnxExtractor:
         )
         self.input_name = self.session.get_inputs()[0].name
 
-    def extract(self, image: np.ndarray) -> PatchFeatures:
-        array = np.asarray(image)
-        if self.tiles > 1:
-            height, width = array.shape[:2]
-            tile_h, tile_w = height // self.tiles, width // self.tiles
-            rows = []
-            single = DinoV2OnnxExtractor.__new__(DinoV2OnnxExtractor)
-            single.model_path = self.model_path
-            single.input_size = self.input_size
-            single.tiles = 1
-            single.session = self.session
-            single.input_name = self.input_name
-            for y in range(self.tiles):
-                row = []
-                for x in range(self.tiles):
-                    crop = array[y * tile_h : (y + 1) * tile_h, x * tile_w : (x + 1) * tile_w]
-                    row.append(single.extract(crop).values)
-                rows.append(np.concatenate(row, axis=1))
-            values = np.concatenate(rows, axis=0)
-            return PatchFeatures(
-                values=values,
-                patch_size=max(1, height // values.shape[0]),
-                image_shape=(height, width),
-            )
+    def _extract_single(self, array: np.ndarray) -> np.ndarray:
+        """Run one forward pass on a single RGB or grayscale image crop."""
+
         if array.ndim == 2:
             array = np.repeat(array[..., None], 3, axis=2)
         rendered = Image.fromarray(array[..., :3].astype(np.uint8)).resize(
@@ -118,10 +98,27 @@ class DinoV2OnnxExtractor:
         grid = int(round(np.sqrt(len(patch_tokens))))
         if grid * grid != len(patch_tokens):
             raise RuntimeError(f"Patch tokens are not square: {patch_tokens.shape}")
+        return patch_tokens.reshape(grid, grid, patch_tokens.shape[1])
+
+    def extract(self, image: np.ndarray) -> PatchFeatures:
+        array = np.asarray(image)
+        height, width = array.shape[:2]
+        if self.tiles > 1:
+            tile_h, tile_w = height // self.tiles, width // self.tiles
+            rows = []
+            for y in range(self.tiles):
+                row = []
+                for x in range(self.tiles):
+                    crop = array[y * tile_h : (y + 1) * tile_h, x * tile_w : (x + 1) * tile_w]
+                    row.append(self._extract_single(crop))
+                rows.append(np.concatenate(row, axis=1))
+            values = np.concatenate(rows, axis=0)
+        else:
+            values = self._extract_single(array)
         return PatchFeatures(
-            values=patch_tokens.reshape(grid, grid, patch_tokens.shape[1]),
-            patch_size=max(1, array.shape[0] // grid),
-            image_shape=(array.shape[0], array.shape[1]),
+            values=values,
+            patch_size=max(1, height // values.shape[0]),
+            image_shape=(height, width),
         )
 
 
@@ -180,10 +177,6 @@ class DinoPatchCore(PatchCoreLite):
         return calibrated.astype(np.float32), float(topk_score(calibrated, k=256))
 
 
-def _is_validation(sample_id: str) -> bool:
-    return int(hashlib.sha256(sample_id.encode()).hexdigest()[:8], 16) % 5 == 0
-
-
 def _normalise_heatmap(heatmap: np.ndarray, percentile: float) -> np.ndarray:
     scale = max(float(np.percentile(heatmap, percentile)), 1e-6)
     return np.clip(heatmap / scale, 0, 1).astype(np.float32)
@@ -207,12 +200,15 @@ def benchmark_dino_patchcore_deeppcb(
     test image is compared directly against its own aligned template; in
     ``global`` mode, a greedy-coreset memory bank is built from non-validation
     trainval templates. Peak parameters are selected only on held-out trainval
-    validation images, then frozen for the official test split.
+    validation groups, then frozen for the official test split.
     """
 
     trainval = discover_deeppcb_samples(root, split="trainval")
-    train_samples = [s for s in trainval if not _is_validation(s.sample_id)][:train_limit]
-    val_samples = [s for s in trainval if _is_validation(s.sample_id)][:validation_limit]
+    all_train, all_val = split_by_group(
+        trainval, group_key=lambda s: deeppcb_group_id(s.test_image), val_fraction=0.2
+    )
+    train_samples = all_train[:train_limit]
+    val_samples = all_val[:validation_limit]
     test_samples = discover_deeppcb_samples(root, split="test", limit=test_limit)
 
     if mode not in {"template", "global"}:
@@ -221,18 +217,18 @@ def benchmark_dino_patchcore_deeppcb(
         model_path, max_memory=max_memory, tiles=tiles, extractor=extractor
     )
     if mode == "global":
-        inspector.fit(_load_image(sample.template_image) for sample in train_samples)
+        inspector.fit(load_rgb_image(sample.template_image) for sample in train_samples)
 
     def collect(samples):
         rows = []
         for sample in samples:
             if mode == "template":
                 heatmap = inspector.template_heatmap(
-                    _load_image(sample.test_image), _load_image(sample.template_image)
+                    load_rgb_image(sample.test_image), load_rgb_image(sample.template_image)
                 )
                 score = float(topk_score(heatmap, k=256))
             else:
-                heatmap, score = inspector.score_heatmap(_load_image(sample.test_image))
+                heatmap, score = inspector.score_heatmap(load_rgb_image(sample.test_image))
             rows.append((sample, heatmap, score))
         return rows
 
@@ -251,11 +247,11 @@ def benchmark_dino_patchcore_deeppcb(
                         suppression_radius=box_size,
                         max_boxes=20,
                     )
-                    matched, _ = _match_boxes(predicted, sample.boxes, 0.33)
+                    matched, _ = match_boxes(predicted, sample.boxes, 0.33)
                     tp += matched
                     fp += len(predicted) - matched
                     fn += len(sample.boxes) - matched
-                metrics = _precision_recall_f1(tp, fp, fn)
+                metrics = precision_recall_f1(tp, fp, fn)
                 candidate = {
                     "percentile": percentile,
                     "peak_threshold": peak_threshold,
@@ -271,15 +267,16 @@ def benchmark_dino_patchcore_deeppcb(
 
     started = time.perf_counter()
     totals = {0.33: [0, 0, 0], 0.5: [0, 0, 0]}
+    per_image_counts: dict[float, list[tuple[int, int, int]]] = {0.33: [], 0.5: []}
     class_totals: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     detected = 0
     for sample in test_samples:
         if mode == "template":
             heatmap = inspector.template_heatmap(
-                _load_image(sample.test_image), _load_image(sample.template_image)
+                load_rgb_image(sample.test_image), load_rgb_image(sample.template_image)
             )
         else:
-            heatmap, _score = inspector.score_heatmap(_load_image(sample.test_image))
+            heatmap, _score = inspector.score_heatmap(load_rgb_image(sample.test_image))
         normalised = _normalise_heatmap(heatmap, float(best["percentile"]))
         predicted = peak_boxes(
             normalised,
@@ -291,10 +288,13 @@ def benchmark_dino_patchcore_deeppcb(
         if predicted:
             detected += 1
         for iou, counts in totals.items():
-            matched, matched_indices = _match_boxes(predicted, sample.boxes, iou)
+            matched, matched_indices = match_boxes(predicted, sample.boxes, iou)
+            fp_i = len(predicted) - matched
+            fn_i = len(sample.boxes) - matched
             counts[0] += matched
-            counts[1] += len(predicted) - matched
-            counts[2] += len(sample.boxes) - matched
+            counts[1] += fp_i
+            counts[2] += fn_i
+            per_image_counts[iou].append((matched, fp_i, fn_i))
             if iou == 0.33:
                 for index, truth in enumerate(sample.boxes):
                     class_totals[str(truth["class_name"])][1] += 1
@@ -336,7 +336,8 @@ def benchmark_dino_patchcore_deeppcb(
                 "true_positives": counts[0],
                 "false_positives": counts[1],
                 "false_negatives": counts[2],
-                **_precision_recall_f1(*counts),
+                **precision_recall_f1(*counts),
+                "bootstrap_95_ci": bootstrap_box_metrics_ci(per_image_counts[iou]),
             }
             for iou, counts in totals.items()
         },
@@ -353,7 +354,7 @@ def benchmark_dino_patchcore_deeppcb(
             "Template mode compares each test image against that board's aligned "
             "defect-free DeepPCB template (feature difference, not a normal-only "
             "PatchCore memory bank); global mode uses trainval templates only.",
-            "Peak parameters were selected on a held-out trainval validation split.",
+            "Peak parameters were selected on a held-out trainval group validation split.",
             "Each DINOv2 tile is resized to 224x224, so very small defects may still lose detail.",
             "Box F1 is class-agnostic at IoU 0.33, not official DeepPCB class-aware mAP "
             "(authors report 98.6% mAP / 98.2% class-aware F-score at IoU 0.33).",
@@ -369,6 +370,7 @@ def benchmark_dino_patchcore_deeppcb(
                 "max_memory": max_memory,
                 "tiles": tiles,
                 "mode": mode,
-            }
+            },
+            dataset={"name": "DeepPCB", "licence": "research-use only"},
         ),
     }
