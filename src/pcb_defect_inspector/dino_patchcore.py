@@ -1,4 +1,12 @@
-"""DINOv2 patch-token PatchCore using a local ONNX model.
+"""DINOv2 patch-token inspection using a local ONNX model.
+
+Supports two modes:
+
+* ``template`` ("DINOv2 template feature difference"): scores each test patch
+  by cosine distance to its nearest patch in that board's aligned defect-free
+  template. No cross-board memory bank is built.
+* ``global`` ("DINOv2 kNN patch memory (global)"): builds a greedy-coreset
+  memory bank from normal template images via ``PatchCoreLite``.
 
 The default weights are the Apache-2.0 DINOv2 ViT-S/14 model. Weights are
 downloaded by the user and are not bundled with this repository.
@@ -31,6 +39,8 @@ DEFAULT_MODEL_URL = (
     "https://huggingface.co/Xenova/dinov2-small/resolve/main/"
     "onnx/model_quantized.onnx"
 )
+TEMPLATE_METHOD_NAME = "DINOv2 template feature difference"
+GLOBAL_METHOD_NAME = "DINOv2 kNN patch memory (global)"
 IMAGENET_MEAN = np.asarray([0.485, 0.456, 0.406], dtype=np.float32)
 IMAGENET_STD = np.asarray([0.229, 0.224, 0.225], dtype=np.float32)
 
@@ -116,34 +126,49 @@ class DinoV2OnnxExtractor:
 
 
 class DinoPatchCore(PatchCoreLite):
-    """PatchCore memory bank over frozen DINOv2 patch tokens."""
+    """Frozen DINOv2 patch-token inspector (template difference or global kNN)."""
 
-    name = "dino-patchcore"
+    name = "dino-template-diff"
 
-    def __init__(self, model_path: Path, *, max_memory: int = 4096, tiles: int = 1):
-        extractor = DinoV2OnnxExtractor(model_path, tiles=tiles)
+    def __init__(
+        self,
+        model_path: Path | None = None,
+        *,
+        max_memory: int = 4096,
+        tiles: int = 1,
+        extractor: Any | None = None,
+    ):
+        if extractor is None:
+            if model_path is None:
+                raise ValueError("model_path is required when no extractor is supplied")
+            extractor = DinoV2OnnxExtractor(model_path, tiles=tiles)
         super().__init__(
             patch_size=14,
             max_memory=max_memory,
             feature_extractor=extractor.extract,
         )
         self.extractor = extractor
+        self.last_reference_tokens: int | None = None
 
     def template_heatmap(
         self, image: np.ndarray, template: np.ndarray
     ) -> np.ndarray:
-        """Score patches against the aligned defect-free template memory bank."""
+        """Score test patches by nearest cosine distance to that board's template."""
 
-        test = self.extractor.extract(image).values.reshape(-1, 384)
-        reference = self.extractor.extract(template).values.reshape(-1, 384)
+        test_values = np.asarray(self.extractor.extract(image).values, dtype=np.float32)
+        ref_values = np.asarray(self.extractor.extract(template).values, dtype=np.float32)
+        dim = test_values.shape[-1]
+        test = test_values.reshape(-1, dim)
+        reference = ref_values.reshape(-1, dim)
+        self.last_reference_tokens = int(reference.shape[0])
         test = test / np.maximum(np.linalg.norm(test, axis=1, keepdims=True), 1e-9)
         reference = reference / np.maximum(
             np.linalg.norm(reference, axis=1, keepdims=True), 1e-9
         )
         distances = 1.0 - (test @ reference.T).max(axis=1)
-        grid = int(round(np.sqrt(len(distances))))
+        grid = int(test_values.shape[0])
         return resize_heatmap(
-            distances.reshape(grid, grid), (image.shape[0], image.shape[1])
+            distances.reshape(grid, -1), (image.shape[0], image.shape[1])
         ).astype(np.float32)
 
     def score_heatmap(self, image: np.ndarray) -> tuple[np.ndarray, float]:
@@ -166,7 +191,7 @@ def _normalise_heatmap(heatmap: np.ndarray, percentile: float) -> np.ndarray:
 
 def benchmark_dino_patchcore_deeppcb(
     root: Path,
-    model_path: Path,
+    model_path: Path | None = None,
     *,
     train_limit: int = 200,
     validation_limit: int = 100,
@@ -174,13 +199,15 @@ def benchmark_dino_patchcore_deeppcb(
     max_memory: int = 4096,
     tiles: int = 2,
     mode: str = "template",
+    extractor: Any | None = None,
 ) -> dict[str, Any]:
-    """Fit on trainval templates, calibrate on validation, evaluate test.
+    """Evaluate DINOv2 template feature difference (or global kNN) on DeepPCB.
 
-    DeepPCB templates are defect-free references. Training images are taken
-    from the non-validation hash split; threshold/peak parameters are selected
-    only on validation images from trainval. The official test split is then
-    evaluated once with the frozen configuration.
+    DeepPCB templates are defect-free references. In ``template`` mode, each
+    test image is compared directly against its own aligned template; in
+    ``global`` mode, a greedy-coreset memory bank is built from non-validation
+    trainval templates. Peak parameters are selected only on held-out trainval
+    validation images, then frozen for the official test split.
     """
 
     trainval = discover_deeppcb_samples(root, split="trainval")
@@ -190,7 +217,9 @@ def benchmark_dino_patchcore_deeppcb(
 
     if mode not in {"template", "global"}:
         raise ValueError("mode must be 'template' or 'global'")
-    inspector = DinoPatchCore(model_path, max_memory=max_memory, tiles=tiles)
+    inspector = DinoPatchCore(
+        model_path, max_memory=max_memory, tiles=tiles, extractor=extractor
+    )
     if mode == "global":
         inspector.fit(_load_image(sample.template_image) for sample in train_samples)
 
@@ -272,18 +301,34 @@ def benchmark_dino_patchcore_deeppcb(
                     if index in matched_indices:
                         class_totals[str(truth["class_name"])][0] += 1
     elapsed = time.perf_counter() - started
+    method_name = TEMPLATE_METHOD_NAME if mode == "template" else GLOBAL_METHOD_NAME
+    from .provenance import file_sha256, provenance
+
+    model_sha256 = (
+        file_sha256(Path(model_path))
+        if model_path is not None and Path(model_path).is_file()
+        else None
+    )
     return {
-        "benchmark": "DeepPCB DINOv2 PatchCore",
+        "benchmark": f"DeepPCB {method_name}",
+        "method": method_name,
+        "supervision": "template" if mode == "template" else "none (trainval templates)",
         "model": "DINOv2 ViT-S/14 quantized ONNX",
+        "model_sha256": model_sha256,
         "model_licence": "Apache-2.0",
         "mode": mode,
         "tiles_per_side": tiles,
         "train_template_images": len(train_samples) if mode == "global" else 0,
         "validation_images": len(val_samples),
         "test_images": len(test_samples),
-        "memory_bank_size": int(len(inspector.memory_))
-        if inspector.memory_ is not None
-        else (16 * tiles) ** 2,
+        "memory_bank_size": (
+            int(len(inspector.memory_))
+            if mode == "global" and inspector.memory_ is not None
+            else None
+        ),
+        "reference_tokens_per_image": (
+            inspector.last_reference_tokens if mode == "template" else None
+        ),
         "selected_on_validation": best,
         "image_detection_rate": round(detected / len(test_samples), 6),
         "box_metrics": {
@@ -305,10 +350,25 @@ def benchmark_dino_patchcore_deeppcb(
         },
         "latency_ms_per_image": round(elapsed * 1000 / len(test_samples), 3),
         "limitations": [
-            "Template mode builds each memory bank from that board's aligned "
-            "defect-free DeepPCB template; global mode uses trainval templates only.",
+            "Template mode compares each test image against that board's aligned "
+            "defect-free DeepPCB template (feature difference, not a normal-only "
+            "PatchCore memory bank); global mode uses trainval templates only.",
             "Peak parameters were selected on a held-out trainval validation split.",
             "Each DINOv2 tile is resized to 224x224, so very small defects may still lose detail.",
-            "This is not factory performance or official class-aware mAP.",
+            "Box F1 is class-agnostic at IoU 0.33, not official DeepPCB class-aware mAP "
+            "(authors report 98.6% mAP / 98.2% class-aware F-score at IoU 0.33).",
+            "Not factory performance.",
         ],
+        "provenance": provenance(
+            {
+                "root": root,
+                "model_path": model_path,
+                "train_limit": train_limit,
+                "validation_limit": validation_limit,
+                "test_limit": test_limit,
+                "max_memory": max_memory,
+                "tiles": tiles,
+                "mode": mode,
+            }
+        ),
     }

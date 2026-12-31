@@ -1,5 +1,7 @@
 {
-  "benchmark": "DeepPCB DINOv2 PatchCore",
+  "benchmark": "DeepPCB DINOv2 template feature difference",
+  "method": "DINOv2 template feature difference",
+  "supervision": "template",
   "model": "DINOv2 ViT-S/14 quantized ONNX",
   "model_licence": "Apache-2.0",
   "mode": "template",
@@ -7,7 +9,8 @@
   "train_template_images": 0,
   "validation_images": 100,
   "test_images": 500,
-  "memory_bank_size": 1024,
+  "memory_bank_size": null,
+  "reference_tokens_per_image": 1024,
   "selected_on_validation": {
     "percentile": 99.9,
     "peak_threshold": 0.65,
@@ -72,9 +75,10 @@
   },
   "latency_ms_per_image": 1170.889,
   "limitations": [
-    "Template mode builds each memory bank from that board's aligned defect-free DeepPCB template; global mode uses trainval templates only.",
+    "Template mode compares each test image against that board's aligned defect-free DeepPCB template (feature difference, not a normal-only PatchCore memory bank); global mode uses trainval templates only.",
     "Peak parameters were selected on a held-out trainval validation split.",
     "Each DINOv2 tile is resized to 224x224, so very small defects may still lose detail.",
-    "This is not factory performance or official class-aware mAP."
+    "Box F1 is class-agnostic at IoU 0.33, not official DeepPCB class-aware mAP (authors report 98.6% mAP / 98.2% class-aware F-score at IoU 0.33).",
+    "Not factory performance."
   ]
 }
