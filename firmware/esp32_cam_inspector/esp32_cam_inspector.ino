@@ -1,8 +1,8 @@
 /*
- * PCB Defect Inspector — ESP32-CAM capture client
+ * PCB Defect Inspector — ESP32-CAM capture client (untested firmware draft)
  *
- * Captures a JPEG, sends it to the FastAPI /inspect endpoint as multipart
- * form data, and lights the onboard LED when the API returns a defect.
+ * Captures a JPEG, sends it to the FastAPI /api/inspect/device endpoint as
+ * multipart form data, and lights the onboard LED when the API returns a defect.
  * Copy config.example.h to config.h and fill in local values. Never commit
  * config.h or real Wi-Fi credentials.
  */
@@ -30,6 +30,12 @@
 #define HREF_GPIO_NUM     23
 #define PCLK_GPIO_NUM     22
 #define STATUS_LED         33
+
+#ifndef WIFI_CONNECT_TIMEOUT_MS
+#define WIFI_CONNECT_TIMEOUT_MS 20000
+#endif
+
+static bool cameraReady = false;
 
 bool startCamera() {
   camera_config_t config;
@@ -59,7 +65,48 @@ bool startCamera() {
   return esp_camera_init(&config) == ESP_OK;
 }
 
+bool connectWiFiWithTimeout(unsigned long timeoutMs) {
+  if (WiFi.status() == WL_CONNECTED) {
+    return true;
+  }
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  unsigned long started = millis();
+  while (WiFi.status() != WL_CONNECTED && (millis() - started) < timeoutMs) {
+    delay(500);
+    Serial.print(".");
+  }
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.printf("\nConnected: %s\n", WiFi.localIP().toString().c_str());
+    return true;
+  }
+  Serial.println("\nWi-Fi connection timed out");
+  return false;
+}
+
+// Matches both compact ("verdict":"defect") and spaced ("verdict": "defect") JSON.
+bool isDefectVerdict(const String& response) {
+  int keyPos = response.indexOf("\"verdict\"");
+  if (keyPos < 0) {
+    return false;
+  }
+  int colonPos = response.indexOf(':', keyPos + 9);
+  if (colonPos < 0) {
+    return false;
+  }
+  int pos = colonPos + 1;
+  while (pos < (int)response.length() &&
+         (response[pos] == ' ' || response[pos] == '\t' ||
+          response[pos] == '\r' || response[pos] == '\n')) {
+    pos++;
+  }
+  return response.substring(pos, pos + 8) == "\"defect\"";
+}
+
 bool captureAndInspect() {
+  if (!cameraReady) {
+    Serial.println("Camera not ready; skipping capture");
+    return false;
+  }
   camera_fb_t* frame = esp_camera_fb_get();
   if (!frame) {
     Serial.println("Camera capture failed");
@@ -85,6 +132,7 @@ bool captureAndInspect() {
   esp_camera_fb_return(frame);
 
   HTTPClient http;
+  http.setTimeout(15000);
   http.begin(INSPECT_URL);
   http.addHeader("Content-Type", "multipart/form-data; boundary=" + boundary);
   int status = http.POST(body, bodyLength);
@@ -94,7 +142,7 @@ bool captureAndInspect() {
 
   Serial.printf("Inspection HTTP status: %d\n", status);
   Serial.println(response);
-  bool defect = status == 200 && response.indexOf("\"verdict\": \"defect\"") >= 0;
+  bool defect = status == 200 && isDefectVerdict(response);
   digitalWrite(STATUS_LED, defect ? LOW : HIGH);  // AI-Thinker LED is active-low.
   return status == 200;
 }
@@ -103,19 +151,22 @@ void setup() {
   Serial.begin(115200);
   pinMode(STATUS_LED, OUTPUT);
   digitalWrite(STATUS_LED, HIGH);
-  if (!startCamera()) {
+  cameraReady = startCamera();
+  if (!cameraReady) {
     Serial.println("Camera initialisation failed");
     return;
   }
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
-    Serial.print(".");
-  }
-  Serial.printf("\nConnected: %s\n", WiFi.localIP().toString().c_str());
+  connectWiFiWithTimeout(WIFI_CONNECT_TIMEOUT_MS);
 }
 
 void loop() {
+  if (!cameraReady) {
+    delay(CAPTURE_INTERVAL_MS);
+    return;
+  }
+  if (WiFi.status() != WL_CONNECTED) {
+    connectWiFiWithTimeout(WIFI_CONNECT_TIMEOUT_MS);
+  }
   if (WiFi.status() == WL_CONNECTED) {
     captureAndInspect();
   }

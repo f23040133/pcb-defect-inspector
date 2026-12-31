@@ -1,28 +1,314 @@
 {
-  "model": "NumPy multinomial logistic regression on aligned crop difference features",
-  "train_images": 800,
-  "validation_images": 200,
-  "train_candidates": 14203,
-  "validation_candidates": 3387,
-  "feature_count": 210,
-  "classes": ["background", "open", "short", "mousebite", "spur", "copper", "pin-hole"],
+  "model": "models/deeppcb-classifier.npz",
+  "split_strategy": "DeepPCB group folder split (disjoint train/validation groups)",
+  "train_groups": [
+    "group00041",
+    "group13000",
+    "group20085",
+    "group44000",
+    "group50600"
+  ],
+  "validation_groups": [
+    "group77000",
+    "group92000"
+  ],
+  "train_images": 789,
+  "validation_images": 211,
+  "train_candidates": 14789,
+  "train_includes_gt_crops": true,
+  "validation_candidates": 1666,
+  "validation_includes_gt_crops": false,
   "train_label_counts": {
-    "background": 4363,
-    "open": 1859,
-    "short": 1601,
-    "mousebite": 1843,
-    "spur": 1622,
-    "copper": 1486,
-    "pin-hole": 1429
+    "background": 4675,
+    "open": 1945,
+    "short": 1654,
+    "mousebite": 1930,
+    "spur": 1638,
+    "copper": 1545,
+    "pin-hole": 1402
   },
-  "validation_accuracy": 0.845291,
-  "validation_background_accuracy": 0.865967,
-  "selected_keep_threshold": 0.7,
-  "validation_box_metrics_iou_0.33": {
-    "before_filter": {"precision": 0.5678, "recall": 0.8248, "f1": 0.6726},
-    "threshold_0.5": {"precision": 0.8931, "recall": 0.8168, "f1": 0.8533},
-    "threshold_0.7": {"precision": 0.9169, "recall": 0.8074, "f1": 0.8587},
-    "threshold_0.8": {"precision": 0.9286, "recall": 0.8009, "f1": 0.8600}
+  "validation": {
+    "samples": 1666,
+    "accuracy": 0.817527,
+    "per_class": {
+      "background": {
+        "support": 546,
+        "accuracy": 0.860806
+      },
+      "open": {
+        "support": 207,
+        "accuracy": 0.516908
+      },
+      "short": {
+        "support": 167,
+        "accuracy": 0.772455
+      },
+      "mousebite": {
+        "support": 192,
+        "accuracy": 0.822917
+      },
+      "spur": {
+        "support": 181,
+        "accuracy": 0.745856
+      },
+      "copper": {
+        "support": 167,
+        "accuracy": 0.97006
+      },
+      "pin-hole": {
+        "support": 206,
+        "accuracy": 0.975728
+      }
+    }
   },
-  "threshold_note": "0.7 was selected on validation to retain more recall than 0.8 while keeping nearly the same F1. Official test images were not used for training or threshold selection."
+  "validation_oracle_gt_crops": {
+    "samples": 1135,
+    "accuracy": 0.748018,
+    "per_class": {
+      "background": {
+        "support": 0,
+        "accuracy": null
+      },
+      "open": {
+        "support": 213,
+        "accuracy": 0.516432
+      },
+      "short": {
+        "support": 161,
+        "accuracy": 0.621118
+      },
+      "mousebite": {
+        "support": 195,
+        "accuracy": 0.74359
+      },
+      "spur": {
+        "support": 186,
+        "accuracy": 0.709677
+      },
+      "copper": {
+        "support": 170,
+        "accuracy": 0.929412
+      },
+      "pin-hole": {
+        "support": 210,
+        "accuracy": 0.971429
+      }
+    }
+  },
+  "validation_unfiltered_box_iou_0.33": {
+    "true_positives": 1094,
+    "false_positives": 572,
+    "false_negatives": 41,
+    "precision": 0.656663,
+    "recall": 0.963877,
+    "f1": 0.78115
+  },
+  "validation_box_f1_sweep_iou_0.33": [
+    {
+      "keep_threshold": 0.1,
+      "kept_boxes": 1330,
+      "true_positives": 1093,
+      "false_positives": 237,
+      "false_negatives": 42,
+      "precision": 0.821805,
+      "recall": 0.962996,
+      "f1": 0.886815
+    },
+    {
+      "keep_threshold": 0.2,
+      "kept_boxes": 1241,
+      "true_positives": 1093,
+      "false_positives": 148,
+      "false_negatives": 42,
+      "precision": 0.880741,
+      "recall": 0.962996,
+      "f1": 0.920034
+    },
+    {
+      "keep_threshold": 0.3,
+      "kept_boxes": 1211,
+      "true_positives": 1092,
+      "false_positives": 119,
+      "false_negatives": 43,
+      "precision": 0.901734,
+      "recall": 0.962115,
+      "f1": 0.930946
+    },
+    {
+      "keep_threshold": 0.4,
+      "kept_boxes": 1203,
+      "true_positives": 1092,
+      "false_positives": 111,
+      "false_negatives": 43,
+      "precision": 0.907731,
+      "recall": 0.962115,
+      "f1": 0.934132
+    },
+    {
+      "keep_threshold": 0.5,
+      "kept_boxes": 1191,
+      "true_positives": 1089,
+      "false_positives": 102,
+      "false_negatives": 46,
+      "precision": 0.914358,
+      "recall": 0.959471,
+      "f1": 0.936371
+    },
+    {
+      "keep_threshold": 0.55,
+      "kept_boxes": 1187,
+      "true_positives": 1086,
+      "false_positives": 101,
+      "false_negatives": 49,
+      "precision": 0.914912,
+      "recall": 0.956828,
+      "f1": 0.935401
+    },
+    {
+      "keep_threshold": 0.6,
+      "kept_boxes": 1181,
+      "true_positives": 1082,
+      "false_positives": 99,
+      "false_negatives": 53,
+      "precision": 0.916173,
+      "recall": 0.953304,
+      "f1": 0.93437
+    },
+    {
+      "keep_threshold": 0.65,
+      "kept_boxes": 1176,
+      "true_positives": 1078,
+      "false_positives": 98,
+      "false_negatives": 57,
+      "precision": 0.916667,
+      "recall": 0.94978,
+      "f1": 0.932929
+    },
+    {
+      "keep_threshold": 0.7,
+      "kept_boxes": 1174,
+      "true_positives": 1077,
+      "false_positives": 97,
+      "false_negatives": 58,
+      "precision": 0.917376,
+      "recall": 0.948899,
+      "f1": 0.932871
+    },
+    {
+      "keep_threshold": 0.75,
+      "kept_boxes": 1164,
+      "true_positives": 1073,
+      "false_positives": 91,
+      "false_negatives": 62,
+      "precision": 0.921821,
+      "recall": 0.945374,
+      "f1": 0.933449
+    },
+    {
+      "keep_threshold": 0.8,
+      "kept_boxes": 1154,
+      "true_positives": 1065,
+      "false_positives": 89,
+      "false_negatives": 70,
+      "precision": 0.922877,
+      "recall": 0.938326,
+      "f1": 0.930537
+    },
+    {
+      "keep_threshold": 0.85,
+      "kept_boxes": 1144,
+      "true_positives": 1056,
+      "false_positives": 88,
+      "false_negatives": 79,
+      "precision": 0.923077,
+      "recall": 0.930396,
+      "f1": 0.926722
+    },
+    {
+      "keep_threshold": 0.9,
+      "kept_boxes": 1126,
+      "true_positives": 1040,
+      "false_positives": 86,
+      "false_negatives": 95,
+      "precision": 0.923623,
+      "recall": 0.9163,
+      "f1": 0.919947
+    }
+  ],
+  "selected_keep_threshold": 0.5,
+  "selected_validation_box_iou_0.33": {
+    "keep_threshold": 0.5,
+    "kept_boxes": 1191,
+    "true_positives": 1089,
+    "false_positives": 102,
+    "false_negatives": 46,
+    "precision": 0.914358,
+    "recall": 0.959471,
+    "f1": 0.936371
+  },
+  "background_filter_thresholds": [
+    {
+      "threshold": 0.3,
+      "defect_keep_rate": 0.997321,
+      "background_rejection_rate": 0.827839
+    },
+    {
+      "threshold": 0.5,
+      "defect_keep_rate": 0.994643,
+      "background_rejection_rate": 0.858974
+    },
+    {
+      "threshold": 0.7,
+      "defect_keep_rate": 0.983929,
+      "background_rejection_rate": 0.868132
+    },
+    {
+      "threshold": 0.9,
+      "defect_keep_rate": 0.949107,
+      "background_rejection_rate": 0.884615
+    }
+  ],
+  "note": "Validation uses a disjoint DeepPCB group-folder split of trainval and excludes ground-truth-centred oracle crops (reported separately). Official test images are not used for training or threshold selection.",
+  "provenance": {
+    "git_commit": "518350f81739b8c08330fd3f6091ae441500d332",
+    "git_dirty": true,
+    "created_utc": "2026-12-31T06:56:27Z",
+    "command": "/home/antigravity/f23040133/pcb-defect-inspector/src/pcb_defect_inspector/cli.py train-deeppcb-classifier --root data/DeepPCB --output models/deeppcb-classifier.npz --report-output docs/results/deeppcb-classifier-training.json",
+    "python": "3.12.16",
+    "platform": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "packages": {
+      "pcb-defect-inspector": "0.10.0",
+      "numpy": "2.6.0",
+      "Pillow": "13.0.0",
+      "onnxruntime": "1.32.0"
+    },
+    "dataset": {
+      "name": "DeepPCB",
+      "licence": "research-use only"
+    },
+    "seed": 42,
+    "arguments": {
+      "root": "data/DeepPCB",
+      "output": "models/deeppcb-classifier.npz",
+      "epochs": 600,
+      "learning_rate": 0.05,
+      "l2": 0.0001,
+      "val_fraction": 0.2,
+      "keep_thresholds": [
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.55,
+        0.6,
+        0.65,
+        0.7,
+        0.75,
+        0.8,
+        0.85,
+        0.9
+      ]
+    }
+  }
 }

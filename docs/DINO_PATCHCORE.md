@@ -33,7 +33,7 @@ Peak parameters were selected on 100 held-out trainval validation images (percen
 |---|---|---:|---:|---:|---:|
 | Classical reference | template | 0.489 | 0.807 | 0.609 | 0.346 |
 | DINOv2 template feature difference | template | 0.630 | 0.693 | **0.660** | 0.334 |
-| Reference + defect classifier | template + labelled | **0.872** | 0.786 | **0.827** | **0.475** |
+| Reference + defect classifier | template + labelled | **0.828** | **0.793** | **0.810** | **0.463** |
 
 DINOv2 template feature difference latency was 1,171 ms/image in the development environment, versus about 306 ms/image for the classifier pipeline.
 

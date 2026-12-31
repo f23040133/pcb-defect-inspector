@@ -4,8 +4,21 @@ All notable changes to PCB Defect Inspector will be documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **Shared protocol & provenance (`protocol.py`, `provenance.py`)**: public box-matching, DeepPCB group-folder splitting, trainval/test group-overlap analysis, image-level 95% bootstrap CIs, and full run provenance (git SHA, exact command, package versions, dataset metadata, seed).
+- **Reproducible DeepPCB sweeps & official class-aware evaluation (`deeppcb.py`, `deeppcb_classifier.py`)**: committed `sweep-deeppcb-peaks` CLI (`docs/results/deeppcb-peak-sweep.json`); group-folder validation split excluding GT-centred oracle crops; automated 13-point validation box-F1 sweep saved as `keep_threshold` inside `.npz`; `x1,y1,x2,y2,confidence,type` + `submit.zip` export and exact class-aware evaluation (`evaluation/script.py` rules: 6-class mAP `0.556`, global class-aware F-score `0.692`, class-agnostic box F1 `0.810` [95% CI `0.789–0.831`]).
+- **Compact device API (`api.py`, `web.py`)**: `POST /api/inspect/device` returning compact JSON (<2 KB, no base64 images) for microcontroller clients; web benchmark panel now loads dynamically from `docs/results/*.json`.
+- **CI & end-to-end tests (`.github/workflows/tests.yml`)**: added `ruff check .` and `mypy src` to GitHub Actions; expanded test suite to 54 tests (75% branch coverage) covering ONNX parity, API security, `protocol.py`, and synthetic DeepPCB/VisA/DINOv2 E2E pipelines.
+
 ### Fixed
 
+- **Deployment, security & performance (`api.py`, `web.py`, `detector.py`, `onnx_export.py`, `esp32_cam_inspector.ino`)**:
+  - Vectorised `connected_boxes` with foreground-pixel and component caps (1600×1600 all-white mask finishes in <1 s).
+  - Offloaded CPU inspection to FastAPI's threadpool, added streamed upload size limit and `DecompressionBombError` → HTTP 422 handling, and fixed filename `innerHTML` self-XSS with `textContent`.
+  - Added 5×5 edge-padded `AveragePool` blur and small-image `TopK` guard to ONNX export (verified at `atol=1e-4`).
+  - Updated ESP32-CAM untested firmware draft with compact/spaced JSON verdict parser, `cameraReady` flag, Wi-Fi timeout/reconnect, and `/api/inspect/device` target.
+- **Refactoring & typing (`dino_patchcore.py`, `features.py`, `deeppcb*.py`)**: removed duplicated `_is_validation` and cross-module private imports; replaced `DinoV2OnnxExtractor.__new__` tiling hack with `_extract_single()`; fixed `mypy` error in `features.py` when `[vit]` / PyTorch is installed.
 - **VisA pixel metrics & split mapping (`visa.py`)**: included normal test images with all-zero masks in pixel AUROC and AUPRO, switched mask resizing to `NEAREST` (preventing bilinear dilation), keyed `split_csv/1cls.csv` by root-relative path with loud failure on unmapped images or missing masks, recorded dataset layout and SHA-256 provenance, and added per-category checkpointing (`--categories`, `--checkpoint-dir`).
 - **AUPRO calculation (`metrics.py`)**: replaced coarse 40-threshold truncation with a 256-threshold monotone PRO curve and linear interpolation at `max_fpr = 0.3` (unit-tested: random scores give 0.15 ± 0.01, perfect scores give 1.0); vectorised `roc_auc` tie-averaged ranking.
 - **Re-ran VisA PCB benchmark (full official training normals, 3 seeds)**: DINOv2 kNN patch memory reached mean image AUROC **0.872 ± 0.006**, image AP **0.859 ± 0.010**, pixel AUROC **0.965 ± 0.001**, AUPRO **0.814 ± 0.003**, best pixel F1 (diagnostic) **0.395 ± 0.006**.

@@ -1,5 +1,6 @@
 {
   "benchmark": "DeepPCB reference-difference",
+  "supervision": "template",
   "dataset": "DeepPCB",
   "split": "test",
   "samples": 500,
@@ -20,7 +21,24 @@
       "false_negatives": 605,
       "precision": 0.488533,
       "recall": 0.807325,
-      "f1": 0.608717
+      "f1": 0.608717,
+      "bootstrap_95_ci": {
+        "precision": {
+          "point": 0.488533,
+          "ci_low": 0.460148,
+          "ci_high": 0.521663
+        },
+        "recall": {
+          "point": 0.807325,
+          "ci_low": 0.785615,
+          "ci_high": 0.829855
+        },
+        "f1": {
+          "point": 0.608717,
+          "ci_low": 0.581582,
+          "ci_high": 0.639402
+        }
+      }
     },
     "iou_0.50": {
       "true_positives": 1442,
@@ -28,7 +46,24 @@
       "false_negatives": 1698,
       "precision": 0.277896,
       "recall": 0.459236,
-      "f1": 0.34626
+      "f1": 0.34626,
+      "bootstrap_95_ci": {
+        "precision": {
+          "point": 0.277896,
+          "ci_low": 0.258436,
+          "ci_high": 0.300683
+        },
+        "recall": {
+          "point": 0.459236,
+          "ci_low": 0.436568,
+          "ci_high": 0.480609
+        },
+        "f1": {
+          "point": 0.34626,
+          "ci_low": 0.325598,
+          "ci_high": 0.368462
+        }
+      }
     }
   },
   "per_class_recall_iou_0.33": {
@@ -69,12 +104,80 @@
     "f1": 0.13746,
     "iou": 0.075372
   },
-  "latency_ms_per_image": 252.864,
+  "group_overlap": {
+    "trainval_groups": [
+      "group00041",
+      "group13000",
+      "group20085",
+      "group44000",
+      "group50600",
+      "group77000",
+      "group92000"
+    ],
+    "test_groups": [
+      "group00041",
+      "group12000",
+      "group12100",
+      "group12300",
+      "group13000",
+      "group20085",
+      "group44000",
+      "group50600",
+      "group77000",
+      "group90100",
+      "group92000"
+    ],
+    "shared_groups": [
+      "group00041",
+      "group13000",
+      "group20085",
+      "group44000",
+      "group50600",
+      "group77000",
+      "group92000"
+    ],
+    "trainval_group_count": 7,
+    "test_group_count": 11,
+    "shared_group_count": 7,
+    "all_test_groups_seen_in_trainval": false
+  },
+  "latency_ms_per_image": 359.964,
   "limitations": [
     "DeepPCB is research-use data and is not redistributed with this project.",
     "Many DeepPCB defects were artificially added to real PCB imagery.",
     "The detector is class-agnostic; this is not the official class-aware mAP protocol.",
     "Pixel metrics use filled annotation boxes, not true defect masks.",
     "All benchmark images contain defects, so this run does not estimate normal-board false-positive rate."
-  ]
+  ],
+  "provenance": {
+    "git_commit": "518350f81739b8c08330fd3f6091ae441500d332",
+    "git_dirty": true,
+    "created_utc": "2026-12-31T06:52:52Z",
+    "command": "/home/antigravity/f23040133/pcb-defect-inspector/src/pcb_defect_inspector/cli.py benchmark-deeppcb --root data/DeepPCB --split test --output docs/results/deeppcb-test-full.json",
+    "python": "3.12.16",
+    "platform": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "packages": {
+      "pcb-defect-inspector": "0.10.0",
+      "numpy": "2.6.0",
+      "Pillow": "13.0.0",
+      "onnxruntime": "1.32.0"
+    },
+    "dataset": {
+      "name": "DeepPCB",
+      "licence": "research-use only"
+    },
+    "seed": 42,
+    "arguments": {
+      "root": "data/DeepPCB",
+      "split": "test",
+      "limit": null,
+      "threshold": 0.18,
+      "align": true,
+      "box_method": "peak",
+      "peak_threshold": 0.95,
+      "box_size": 48,
+      "suppression_radius": 48,
+      "max_boxes": 20
+    }
+  }
 }

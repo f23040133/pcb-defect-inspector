@@ -1,68 +1,263 @@
 {
   "benchmark": "DeepPCB reference + defect classifier",
+  "supervision": "template + labelled",
   "split": "test",
   "samples": 500,
   "ground_truth_boxes": 3140,
   "candidate_boxes_before_filter": 5189,
-  "kept_boxes": 2830,
-  "keep_threshold": 0.7,
-  "image_detection_rate": 0.992,
+  "kept_boxes": 3008,
+  "keep_threshold": 0.5,
+  "keep_threshold_source": "model_npz",
+  "image_detection_rate": 0.996,
   "box_metrics": {
     "iou_0.33": {
-      "true_positives": 2468,
-      "false_positives": 362,
-      "false_negatives": 672,
-      "precision": 0.872085,
-      "recall": 0.785987,
-      "f1": 0.826801
+      "true_positives": 2491,
+      "false_positives": 517,
+      "false_negatives": 649,
+      "precision": 0.828125,
+      "recall": 0.793312,
+      "f1": 0.810345,
+      "bootstrap_95_ci": {
+        "precision": {
+          "point": 0.828125,
+          "ci_low": 0.805025,
+          "ci_high": 0.853464
+        },
+        "recall": {
+          "point": 0.793312,
+          "ci_low": 0.770185,
+          "ci_high": 0.816774
+        },
+        "f1": {
+          "point": 0.810345,
+          "ci_low": 0.789005,
+          "ci_high": 0.831037
+        }
+      }
     },
     "iou_0.50": {
-      "true_positives": 1417,
-      "false_positives": 1413,
-      "false_negatives": 1723,
-      "precision": 0.500707,
-      "recall": 0.451274,
-      "f1": 0.474707
+      "true_positives": 1423,
+      "false_positives": 1585,
+      "false_negatives": 1717,
+      "precision": 0.473072,
+      "recall": 0.453185,
+      "f1": 0.462915,
+      "bootstrap_95_ci": {
+        "precision": {
+          "point": 0.473072,
+          "ci_low": 0.450115,
+          "ci_high": 0.496245
+        },
+        "recall": {
+          "point": 0.453185,
+          "ci_low": 0.429878,
+          "ci_high": 0.475333
+        },
+        "f1": {
+          "point": 0.462915,
+          "ci_low": 0.440687,
+          "ci_high": 0.48354
+        }
+      }
     }
   },
-  "matched_class_accuracy_iou_0.33": 0.857374,
+  "matched_class_accuracy_iou_0.33": 0.853071,
+  "matched_class_accuracy_bootstrap_95_ci": {
+    "point": 0.853071,
+    "ci_low": 0.837638,
+    "ci_high": 0.867526,
+    "n_resamples": 1000,
+    "confidence": 0.95
+  },
+  "official_class_aware_eval": {
+    "iou_constraint": 0.33,
+    "gt_boxes": 3140,
+    "predicted_boxes": 3008,
+    "class_aware_true_positives": 2127,
+    "official_script_global": {
+      "precision": 0.707114,
+      "recall": 0.677389,
+      "f_score": 0.691932,
+      "ap": 0.56165,
+      "bootstrap_95_ci": {
+        "precision": {
+          "point": 0.707114,
+          "ci_low": 0.682925,
+          "ci_high": 0.732303
+        },
+        "recall": {
+          "point": 0.677389,
+          "ci_low": 0.654864,
+          "ci_high": 0.700381
+        },
+        "f1": {
+          "point": 0.691932,
+          "ci_low": 0.671235,
+          "ci_high": 0.713771
+        }
+      }
+    },
+    "class_aware_map_6class": 0.555588,
+    "per_class": {
+      "open": {
+        "gt_boxes": 659,
+        "predicted_boxes": 578,
+        "true_positives": 411,
+        "precision": 0.711073,
+        "recall": 0.623672,
+        "f1": 0.664511,
+        "ap": 0.523183
+      },
+      "short": {
+        "gt_boxes": 478,
+        "predicted_boxes": 552,
+        "true_positives": 368,
+        "precision": 0.666667,
+        "recall": 0.769874,
+        "f1": 0.714563,
+        "ap": 0.656701
+      },
+      "mousebite": {
+        "gt_boxes": 586,
+        "predicted_boxes": 585,
+        "true_positives": 348,
+        "precision": 0.594872,
+        "recall": 0.593857,
+        "f1": 0.594364,
+        "ap": 0.430004
+      },
+      "spur": {
+        "gt_boxes": 483,
+        "predicted_boxes": 424,
+        "true_positives": 304,
+        "precision": 0.716981,
+        "recall": 0.6294,
+        "f1": 0.670342,
+        "ap": 0.515346
+      },
+      "copper": {
+        "gt_boxes": 464,
+        "predicted_boxes": 416,
+        "true_positives": 390,
+        "precision": 0.9375,
+        "recall": 0.840517,
+        "f1": 0.886364,
+        "ap": 0.781317
+      },
+      "pin-hole": {
+        "gt_boxes": 470,
+        "predicted_boxes": 453,
+        "true_positives": 306,
+        "precision": 0.675497,
+        "recall": 0.651064,
+        "f1": 0.663055,
+        "ap": 0.426974
+      }
+    }
+  },
+  "exported_predictions_zip": "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/0059f0fd-c6c1-42ef-aadb-c0178bb9dec3/scratch/deeppcb_preds/submit.zip",
+  "group_overlap": {
+    "trainval_groups": [
+      "group00041",
+      "group13000",
+      "group20085",
+      "group44000",
+      "group50600",
+      "group77000",
+      "group92000"
+    ],
+    "test_groups": [
+      "group00041",
+      "group12000",
+      "group12100",
+      "group12300",
+      "group13000",
+      "group20085",
+      "group44000",
+      "group50600",
+      "group77000",
+      "group90100",
+      "group92000"
+    ],
+    "shared_groups": [
+      "group00041",
+      "group13000",
+      "group20085",
+      "group44000",
+      "group50600",
+      "group77000",
+      "group92000"
+    ],
+    "trainval_group_count": 7,
+    "test_group_count": 11,
+    "shared_group_count": 7,
+    "all_test_groups_seen_in_trainval": false
+  },
   "per_class_recall_iou_0.33": {
     "copper": {
-      "matched": 412,
+      "matched": 413,
       "total": 464,
-      "recall": 0.887931
+      "recall": 0.890086
     },
     "mousebite": {
-      "matched": 413,
+      "matched": 422,
       "total": 586,
-      "recall": 0.704778
+      "recall": 0.720137
     },
     "open": {
-      "matched": 540,
+      "matched": 544,
       "total": 659,
-      "recall": 0.819423
+      "recall": 0.825493
     },
     "pin-hole": {
-      "matched": 331,
+      "matched": 335,
       "total": 470,
-      "recall": 0.704255
+      "recall": 0.712766
     },
     "short": {
-      "matched": 415,
+      "matched": 419,
       "total": 478,
-      "recall": 0.868201
+      "recall": 0.876569
     },
     "spur": {
-      "matched": 357,
+      "matched": 358,
       "total": 483,
-      "recall": 0.73913
+      "recall": 0.741201
     }
   },
-  "latency_ms_per_image": 306.289,
+  "latency_ms_per_image": 475.732,
   "limitations": [
-    "Classifier was trained only on DeepPCB trainval candidates and ground-truth-centred crops.",
-    "Box metrics remain class-agnostic for comparability with the classical baseline; matched class accuracy is reported separately.",
+    "Classifier was trained on DeepPCB trainval detector candidates plus ground-truth-centred crops; validation excluded GT-centred oracle crops and split by DeepPCB group folder.",
+    "Official DeepPCB trainval and test splits share board-design group folders (documented in group_overlap), so test results reflect within-group generalisation.",
+    "Lightweight interpretable baseline (NumPy multinomial logistic regression); DeepPCB authors report 98.6% mAP / 98.2% class-aware F-score with supervised deep object detectors.",
     "DeepPCB is research-use data and is not redistributed with this project.",
-    "This is not factory performance or official class-aware mAP."
-  ]
+    "Not factory performance."
+  ],
+  "provenance": {
+    "git_commit": "518350f81739b8c08330fd3f6091ae441500d332",
+    "git_dirty": true,
+    "created_utc": "2026-12-31T07:02:31Z",
+    "command": "/home/antigravity/f23040133/pcb-defect-inspector/src/pcb_defect_inspector/cli.py benchmark-deeppcb-classifier --root data/DeepPCB --model models/deeppcb-classifier.npz --split test --export-predictions /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/0059f0fd-c6c1-42ef-aadb-c0178bb9dec3/scratch/deeppcb_preds --output docs/results/deeppcb-classifier-test-full.json",
+    "python": "3.12.16",
+    "platform": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "packages": {
+      "pcb-defect-inspector": "0.10.0",
+      "numpy": "2.6.0",
+      "Pillow": "13.0.0",
+      "onnxruntime": "1.32.0"
+    },
+    "dataset": {
+      "name": "DeepPCB",
+      "licence": "research-use only"
+    },
+    "seed": 42,
+    "arguments": {
+      "root": "data/DeepPCB",
+      "model": "models/deeppcb-classifier.npz",
+      "split": "test",
+      "limit": null,
+      "keep_threshold": 0.5,
+      "export_predictions_dir": "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/0059f0fd-c6c1-42ef-aadb-c0178bb9dec3/scratch/deeppcb_preds"
+    }
+  }
 }

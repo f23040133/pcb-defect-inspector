@@ -64,7 +64,7 @@ class BenchmarkPanelTests(unittest.TestCase):
         payload = demo_payload("scratch")
         self.assertEqual(len(payload["benchmark_results"]), 4)
         best = payload["benchmark_results"][1]
-        self.assertEqual(best["f1_iou_0.33"], 0.827)
+        self.assertEqual(best["f1_iou_0.33"], 0.81)
         self.assertEqual(best["supervision"], "template + labelled")
         visa = payload["benchmark_results"][2]
         self.assertEqual(visa["method"], "DINOv2 kNN patch memory (normal-only)")
@@ -77,6 +77,6 @@ class BenchmarkPanelTests(unittest.TestCase):
     def test_page_shows_model_comparison(self):
         page = render_web_inspector("0.10.0")
         self.assertIn("Model comparison", page)
-        self.assertIn("0.827", page)
+        self.assertIn("0.810", page)
         self.assertIn("0.814", page)
         self.assertNotIn("DINOv2 PatchCore", page)

@@ -40,11 +40,12 @@ side, and image bytes are processed in memory without being stored.
 curl http://127.0.0.1:8000/health
 curl -F image=@board.png -F reference=@reference.png \
   -F threshold=0.18 -F align=true http://127.0.0.1:8000/api/inspect
+# Compact device response (<2 KB, omits base64 images) for microcontrollers:
+curl -F image=@board.png -F reference=@reference.png \
+  http://127.0.0.1:8000/api/inspect/device
 ```
 
-The prototype service has no authentication. Bind to `127.0.0.1` for local
-testing. For network use, place it behind an authenticated reverse proxy and
-complete a security review.
+Uploads are streamed with an immediate 12 MB cap, decompression bombs (>40M pixels) are rejected with HTTP 422, and CPU-bound inspection runs in FastAPI's threadpool. The prototype service has no authentication. Bind to `127.0.0.1` for local testing. For network use, place it behind an authenticated reverse proxy and complete a security review.
 
 ## Dashboard
 
@@ -66,7 +67,7 @@ pip install -e '.[onnx]'
 pcb-inspector export-onnx --output models/reference-detector.onnx
 ```
 
-Inputs are float32 NCHW `image` and `reference` tensors in [0, 1]. Outputs are a one-channel `heatmap` and scalar `score`. Bounding-box extraction remains host-side post-processing.
+Inputs are float32 NCHW `image` and `reference` tensors in [0, 1]. Outputs are a one-channel `heatmap` (with 5×5 edge-padded `AveragePool` matching Python `_box_blur` at `atol=1e-4`) and scalar `score` (with small-image `TopK` guard). Bounding-box extraction remains host-side post-processing.
 
 ## Raspberry Pi
 

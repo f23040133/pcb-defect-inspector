@@ -11,31 +11,33 @@ at IoU 0.33 with supervised detectors).
 
 | Class | Classical (template) | + Classifier (template + labelled) | DINOv2 template diff (template) | Classifier misses |
 |---|---:|---:|---:|---:|
-| copper | 0.892 | 0.888 | 0.894 | 52 / 464 |
-| short | 0.900 | 0.868 | 0.542 | 63 / 478 |
-| open | 0.841 | 0.819 | 0.637 | 119 / 659 |
-| spur | 0.749 | 0.739 | 0.754 | 126 / 483 |
-| mousebite | 0.746 | 0.705 | 0.659 | 173 / 586 |
-| pin-hole | 0.719 | 0.704 | 0.704 | 139 / 470 |
+| copper | 0.892 | 0.890 | 0.894 | 51 / 464 |
+| short | 0.900 | 0.877 | 0.542 | 59 / 478 |
+| open | 0.841 | 0.825 | 0.637 | 115 / 659 |
+| spur | 0.749 | 0.741 | 0.754 | 125 / 483 |
+| mousebite | 0.746 | 0.720 | 0.659 | 164 / 586 |
+| pin-hole | 0.719 | 0.713 | 0.704 | 135 / 470 |
 
-Total classifier false negatives: 672 of 3,140 boxes. Mousebite (173) and
-pin-hole (139) together account for 46% of all misses, while copper and
+Total classifier false negatives: 649 of 3,140 boxes. Mousebite (164) and
+pin-hole (135) together account for 46% of all misses, while copper and
 short are nearly saturated.
 
 ## What the numbers say
 
 1. **The classifier trades a little recall for a lot of precision.**
-   False positives fell 2,654 → 362 and precision rose 0.489 → 0.872, while
-   recall fell 0.807 → 0.786 (class-agnostic box F1 0.609 → 0.827 at IoU 0.33).
-   Every class lost some recall after filtering, most in mousebite (−0.041)
-   and short (−0.031). The filter rejects some true small defects whose crop
-   features look like background.
+   False positives fell 2,654 → 517 and precision rose 0.489 → 0.828, while
+   recall fell 0.807 → 0.793 (class-agnostic box F1 0.609 → 0.810 [95% CI
+   0.789–0.831] at IoU 0.33). Every class lost some recall after filtering,
+   most in mousebite (−0.026) and short (−0.023). The filter rejects some
+   true small defects whose crop features look like background.
 2. **Small, low-contrast defects are the bottleneck.** Mousebite and
    pin-hole are small edge/hole defects; in binarised DeepPCB imagery their
    difference signal is a few pixels, close to trace-edge alignment noise.
-   The fixed 48-pixel candidate box also dilutes their crop features.
+   The fixed 48-pixel candidate box also dilutes their crop features. Under
+   official class-aware evaluation (`IoU 0.33`), `mousebite` (AP 0.430) and
+   `pin-hole` (AP 0.427) have the lowest AP.
 3. **Localisation, not detection, limits IoU 0.50.** Class-agnostic box F1
-   drops from 0.827 (IoU 0.33) to 0.475 (IoU 0.50). Fixed-size peak boxes
+   drops from 0.810 (IoU 0.33) to 0.463 (IoU 0.50). Fixed-size peak boxes
    rarely match the true defect extent, so tighter box regression would gain
    more than a better classifier at strict IoU.
 4. **DINO features fail differently.** DINOv2 template feature difference is
@@ -43,9 +45,10 @@ short are nearly saturated.
    open (0.637): thin trace interruptions vanish at 224x224 tile resolution,
    while larger texture changes survive. This complementarity suggests an
    ensemble or a DINO-feature classifier rather than either method alone.
-5. **Validation crop accuracy (0.845) overstates box quality.** Matched-box
-   class accuracy on test is 0.857, but 672 defects never survive candidate
-   generation + filtering, so candidate recall is the ceiling.
+5. **Validation crop accuracy (0.818) vs. official class-aware mAP (0.556).**
+   Matched-box class accuracy on test is 0.853 (95% CI 0.838–0.868), but 649
+   defects never survive candidate generation + filtering, so candidate recall
+   and box localisation remain the ceiling.
 
 ## Concrete next experiments
 

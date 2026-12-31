@@ -129,7 +129,9 @@ class FrozenViTFeatureExtractor:
                 "Install optional dependencies with: pip install 'pcb-defect-inspector[vit]'"
             ) from exc
 
-        model = timm.create_model(model_name, pretrained=True, num_classes=0)
+        from typing import Any
+
+        model: Any = timm.create_model(model_name, pretrained=True, num_classes=0)
         model.eval().to(device)
         for parameter in model.parameters():
             parameter.requires_grad_(False)

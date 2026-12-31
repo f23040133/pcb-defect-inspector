@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import base64
 import io
+import json
 import time
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -22,58 +24,103 @@ from .visualize import create_overlay
 
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
 MAX_IMAGE_DIMENSION = 1600
+MAX_DECODED_PIXELS = 40_000_000
 SUPPORTED_FORMATS = {"JPEG", "PNG", "WEBP", "BMP"}
+_RESULTS_DIR = Path(__file__).resolve().parents[2] / "docs" / "results"
 
 
-BENCHMARK_RESULTS: list[dict[str, Any]] = [
-    {
-        "method": "Classical reference difference",
-        "supervision": "template",
-        "dataset": "DeepPCB official test (500 images, class-agnostic box F1 @ IoU 0.33)",
-        "precision": 0.489,
-        "recall": 0.807,
-        "f1_iou_0.33": 0.609,
-    },
-    {
-        "method": "Reference + defect classifier (best)",
-        "supervision": "template + labelled",
-        "dataset": "DeepPCB official test (500 images, class-agnostic box F1 @ IoU 0.33)",
-        "precision": 0.872,
-        "recall": 0.786,
-        "f1_iou_0.33": 0.827,
-        "matched_class_accuracy": 0.857,
-    },
-    {
-        "method": "DINOv2 kNN patch memory (normal-only)",
-        "supervision": "none",
-        "dataset": "VisA PCB1-PCB4 official test (all train normals, 3 seeds)",
-        "image_auroc_mean": 0.872,
-        "pixel_auroc_mean": 0.965,
-        "aupro_mean": 0.814,
-    },
-    {
-        "method": "DINOv2 template feature difference",
-        "supervision": "template",
-        "dataset": "DeepPCB official test (500 images, class-agnostic box F1 @ IoU 0.33)",
-        "precision": 0.630,
-        "recall": 0.693,
-        "f1_iou_0.33": 0.660,
-    },
-]
+def _read_json(path: Path) -> dict[str, Any] | None:
+    try:
+        if path.is_file():
+            return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return None
+
+
+def load_benchmark_results(results_dir: Path | None = None) -> list[dict[str, Any]]:
+    """Load headline benchmark metrics from ``docs/results/*.json`` (with safe fallback)."""
+
+    base = results_dir or _RESULTS_DIR
+    ref = _read_json(base / "deeppcb-test-full.json")
+    clf = _read_json(base / "deeppcb-classifier-test-full.json")
+    visa = _read_json(base / "visa-benchmark.json")
+    dino = _read_json(base / "dino-patchcore-test-full.json")
+
+    def _box(doc: dict[str, Any] | None, key: str, fallback: float) -> float:
+        try:
+            assert doc is not None
+            return round(float(doc["box_metrics"]["iou_0.33"][key]), 3)
+        except (AssertionError, KeyError, TypeError, ValueError):
+            return fallback
+
+    def _visa_metric(key: str, fallback: float) -> float:
+        try:
+            assert visa is not None
+            entry = visa["mean"][key]
+            val = entry["mean"] if isinstance(entry, dict) else entry
+            return round(float(val), 3)
+        except (AssertionError, KeyError, TypeError, ValueError):
+            return fallback
+
+    clf_acc = 0.857
+    if clf and clf.get("matched_class_accuracy_iou_0.33") is not None:
+        clf_acc = round(float(clf["matched_class_accuracy_iou_0.33"]), 3)
+
+    return [
+        {
+            "method": "Classical reference difference",
+            "supervision": "template",
+            "dataset": "DeepPCB official test (500 images, class-agnostic box F1 @ IoU 0.33)",
+            "precision": _box(ref, "precision", 0.489),
+            "recall": _box(ref, "recall", 0.807),
+            "f1_iou_0.33": _box(ref, "f1", 0.609),
+        },
+        {
+            "method": "Reference + defect classifier (best)",
+            "supervision": "template + labelled",
+            "dataset": "DeepPCB official test (500 images, class-agnostic box F1 @ IoU 0.33)",
+            "precision": _box(clf, "precision", 0.872),
+            "recall": _box(clf, "recall", 0.786),
+            "f1_iou_0.33": _box(clf, "f1", 0.827),
+            "matched_class_accuracy": clf_acc,
+        },
+        {
+            "method": "DINOv2 kNN patch memory (normal-only)",
+            "supervision": "none",
+            "dataset": "VisA PCB1-PCB4 official test (all train normals, 3 seeds)",
+            "image_auroc_mean": _visa_metric("image_auroc", 0.872),
+            "pixel_auroc_mean": _visa_metric("pixel_auroc", 0.965),
+            "aupro_mean": _visa_metric("aupro", 0.814),
+        },
+        {
+            "method": "DINOv2 template feature difference",
+            "supervision": "template",
+            "dataset": "DeepPCB official test (500 images, class-agnostic box F1 @ IoU 0.33)",
+            "precision": _box(dino, "precision", 0.630),
+            "recall": _box(dino, "recall", 0.693),
+            "f1_iou_0.33": _box(dino, "f1", 0.660),
+        },
+    ]
+
+
+BENCHMARK_RESULTS: list[dict[str, Any]] = load_benchmark_results()
 
 
 def decode_upload(payload: bytes, *, label: str = "image") -> tuple[np.ndarray, dict[str, Any]]:
     """Decode and validate an uploaded image.
 
-    Images are converted to RGB, EXIF orientation is applied, and very large
-    images are downscaled for predictable CPU latency. The original uploaded
-    bytes are never written to disk by the web service.
+    Images are converted to RGB, EXIF orientation is applied, decompression
+    bombs are rejected with ``ValueError``, and very large images are downscaled
+    for predictable CPU latency. Uploaded bytes are never written to disk.
     """
 
     if not payload:
         raise ValueError(f"The {label} file is empty")
     if len(payload) > MAX_UPLOAD_BYTES:
         raise ValueError(f"The {label} file is larger than 12 MB")
+    previous_limit = Image.MAX_IMAGE_PIXELS
+    Image.MAX_IMAGE_PIXELS = MAX_DECODED_PIXELS
     try:
         with Image.open(io.BytesIO(payload)) as opened:
             image_format = (opened.format or "").upper()
@@ -81,6 +128,8 @@ def decode_upload(payload: bytes, *, label: str = "image") -> tuple[np.ndarray, 
                 raise ValueError(
                     f"Unsupported {label} format. Use JPG, PNG, WebP, or BMP."
                 )
+            if opened.width * opened.height > MAX_DECODED_PIXELS:
+                raise ValueError(f"The {label} image exceeds the maximum safe pixel limit")
             image = ImageOps.exif_transpose(opened).convert("RGB")
             original_size = image.size
             if max(image.size) > MAX_IMAGE_DIMENSION:
@@ -89,8 +138,12 @@ def decode_upload(payload: bytes, *, label: str = "image") -> tuple[np.ndarray, 
                     Image.Resampling.LANCZOS,
                 )
             array = np.asarray(image, dtype=np.uint8)
+    except Image.DecompressionBombError as exc:
+        raise ValueError(f"The {label} image exceeds the maximum safe pixel limit") from exc
     except UnidentifiedImageError as exc:
         raise ValueError(f"The {label} file is not a readable image") from exc
+    finally:
+        Image.MAX_IMAGE_PIXELS = previous_limit
     if array.shape[0] < 32 or array.shape[1] < 32:
         raise ValueError(f"The {label} image must be at least 32x32 pixels")
     return array, {
@@ -127,8 +180,14 @@ def inspect_payload(
     align: bool = True,
     image_info: dict[str, Any] | None = None,
     reference_info: dict[str, Any] | None = None,
+    compact: bool = False,
 ) -> dict[str, Any]:
-    """Inspect arrays and return a JSON-ready payload with visual outputs."""
+    """Inspect arrays and return a JSON-ready payload with visual outputs.
+
+    When ``compact=True`` (used by ``/api/inspect/device`` for ESP32-CAM),
+    base64 images and benchmark summary tables are omitted to keep the
+    response well under 2 KB.
+    """
 
     if not 0.01 <= threshold <= 0.95:
         raise ValueError("Threshold must be between 0.01 and 0.95")
@@ -182,27 +241,35 @@ def inspect_payload(
         }
         for box in result.boxes
     ]
-    overlay = create_overlay(inspected, result)
     elapsed_ms = (time.perf_counter() - started) * 1000
-    return {
+    payload: dict[str, Any] = {
         "method": method,
         **result.to_dict(),
         "boxes": boxes,
         "box_count": len(boxes),
-        "benchmark_results": BENCHMARK_RESULTS,
         "latency_ms": round(elapsed_ms, 2),
         "alignment": alignment,
-        "warnings": warnings,
-        "confidence_note": confidence_note,
-        "image_info": image_info,
-        "reference_info": reference_info,
-        "images": {
-            "processed": _png_data_uri(inspected),
-            "overlay": _png_data_uri(overlay),
-            "heatmap": _png_data_uri(_heatmap_image(result.heatmap)),
-            "reference": _png_data_uri(reference_array) if reference is not None else None,
-        },
     }
+    if compact:
+        return payload
+
+    overlay = create_overlay(inspected, result)
+    payload.update(
+        {
+            "benchmark_results": load_benchmark_results(),
+            "warnings": warnings,
+            "confidence_note": confidence_note,
+            "image_info": image_info,
+            "reference_info": reference_info,
+            "images": {
+                "processed": _png_data_uri(inspected),
+                "overlay": _png_data_uri(overlay),
+                "heatmap": _png_data_uri(_heatmap_image(result.heatmap)),
+                "reference": _png_data_uri(reference_array) if reference is not None else None,
+            },
+        }
+    )
+    return payload
 
 
 def demo_payload(defect: str = "scratch", seed: int = 42) -> dict[str, Any]:
@@ -232,6 +299,13 @@ def demo_payload(defect: str = "scratch", seed: int = 42) -> dict[str, Any]:
 def render_web_inspector(version: str) -> str:
     """Return the complete interactive web-inspector page."""
 
+    results = load_benchmark_results()
+    ref_f1 = results[0]["f1_iou_0.33"]
+    clf_f1 = results[1]["f1_iou_0.33"]
+    clf_acc = round(float(results[1]["matched_class_accuracy"]) * 100, 1)
+    visa_auroc = results[2]["image_auroc_mean"]
+    visa_aupro = results[2]["aupro_mean"]
+    dino_f1 = results[3]["f1_iou_0.33"]
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -305,12 +379,12 @@ footer{{color:var(--muted);margin-top:28px}} a{{color:var(--accent)}}
   <p class="eyebrow">Benchmark evidence</p>
   <h2>Model comparison (DeepPCB official test &amp; VisA PCB)</h2>
   <div class="metrics">
-    <div class="metric"><span class="muted">Classical reference F1 (template)</span><b>0.609</b></div>
-    <div class="metric"><span class="muted">Reference + classifier F1 (template + labelled)</span><b>0.827</b></div>
-    <div class="metric"><span class="muted">DINOv2 template feature diff F1 (template)</span><b>0.660</b></div>
-    <div class="metric"><span class="muted">Classifier class accuracy</span><b>85.7%</b></div>
-    <div class="metric"><span class="muted">VisA DINOv2 kNN image AUROC (normal-only)</span><b>0.872</b></div>
-    <div class="metric"><span class="muted">VisA DINOv2 kNN AUPRO @0.3 (normal-only)</span><b>0.814</b></div>
+    <div class="metric"><span class="muted">Classical reference F1 (template)</span><b>{ref_f1:.3f}</b></div>
+    <div class="metric"><span class="muted">Reference + classifier F1 (template + labelled)</span><b>{clf_f1:.3f}</b></div>
+    <div class="metric"><span class="muted">DINOv2 template feature diff F1 (template)</span><b>{dino_f1:.3f}</b></div>
+    <div class="metric"><span class="muted">Classifier class accuracy</span><b>{clf_acc:.1f}%</b></div>
+    <div class="metric"><span class="muted">VisA DINOv2 kNN image AUROC (normal-only)</span><b>{visa_auroc:.3f}</b></div>
+    <div class="metric"><span class="muted">VisA DINOv2 kNN AUPRO @0.3 (normal-only)</span><b>{visa_aupro:.3f}</b></div>
   </div>
   <p class="muted">DeepPCB numbers are class-agnostic box F1 at IoU 0.33 on 500 official test images (for context, the DeepPCB authors report 98.6% mAP / 98.2% class-aware F-score with supervised detectors). The web demo runs the classical reference method with generic &ldquo;anomaly&rdquo; boxes; trained classifier weights are not redistributed. VisA numbers are 3-seed means over all official training normals and all test images (including normal all-zero masks). These are research benchmarks, not factory performance.</p>
 </section>
@@ -325,7 +399,7 @@ const state={{image:null,reference:null}};
 const $=id=>document.getElementById(id);
 function bindDrop(dropId,inputId,key){{
   const drop=$(dropId),input=$(inputId);
-  const setFile=file=>{{ if(!file)return; state[key]=file; const url=URL.createObjectURL(file); drop.innerHTML=`<img src="${{url}}" alt="Selected PCB"><p class="muted">${{file.name}}</p>`; }};
+  const setFile=file=>{{ if(!file)return; state[key]=file; const url=URL.createObjectURL(file); drop.textContent=''; const img=document.createElement('img'); img.src=url; img.alt='Selected PCB'; const label=document.createElement('p'); label.className='muted'; label.textContent=file.name; drop.appendChild(img); drop.appendChild(label); }};
   input.addEventListener('change',()=>setFile(input.files[0]));
   ['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{{ev.preventDefault();drop.classList.add('drag')}}));
   ['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{{ev.preventDefault();drop.classList.remove('drag')}}));

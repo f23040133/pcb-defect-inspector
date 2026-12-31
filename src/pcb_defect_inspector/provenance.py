@@ -51,20 +51,32 @@ def _version(package: str) -> str | None:
         return None
 
 
-def provenance(arguments: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Collect git commit, package versions, platform and run arguments."""
+def provenance(
+    arguments: dict[str, Any] | None = None,
+    *,
+    command: str | None = None,
+    dataset: dict[str, Any] | None = None,
+    seed: int | list[int] | None = None,
+) -> dict[str, Any]:
+    """Collect git commit, exact command, package versions, dataset info, seed, and arguments."""
+
+    import shlex
 
     status = _git("status", "--porcelain", "--untracked-files=no")
+    resolved_command = command if command is not None else shlex.join(sys.argv)
     return {
         "git_commit": _git("rev-parse", "HEAD"),
         "git_dirty": bool(status) if status is not None else None,
         "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "command": resolved_command,
         "python": sys.version.split()[0],
         "platform": platform.platform(),
         "packages": {
             name: _version(name)
             for name in ("pcb-defect-inspector", "numpy", "Pillow", "onnxruntime")
         },
+        "dataset": dataset,
+        "seed": seed,
         "arguments": {
             key: (str(value) if isinstance(value, Path) else value)
             for key, value in (arguments or {}).items()
