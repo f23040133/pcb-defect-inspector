@@ -10,8 +10,8 @@
 [![Release](https://img.shields.io/github/v/release/f23040133/pcb-defect-inspector?color=2ea44f)](https://github.com/f23040133/pcb-defect-inspector/releases/latest)
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)](https://www.python.org/)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-yellow.svg)](LICENSE)
-[![Tests: 41](https://img.shields.io/badge/tests-41%20passing-brightgreen)](#quality)
-[![Coverage](https://img.shields.io/badge/coverage-68%25-orange)](#quality)
+[![Tests: 54](https://img.shields.io/badge/tests-54%20passing-brightgreen)](#quality)
+[![Coverage](https://img.shields.io/badge/coverage-75%25-green)](#quality)
 
 [Quick start](#-quick-start) · [Results](#-benchmark-results) · [Web inspector](#-web-inspector) · [Methods](#-methods) · [Documentation](#-documentation) · [Roadmap](#-roadmap)
 
@@ -36,9 +36,9 @@ It is a complete software loop — not just a model notebook:
 | 🧪 **Synthetic data engine** | Deterministic PCBs with components, traces, vias, silkscreen, fiducials, lighting variation and exact pixel masks |
 | 🎯 **Four defect families** | Missing component · solder bridge · scratch · burn mark |
 | 🧠 **Six inspection methods** | Reference difference · defect classifier · PatchCore-lite · PaDiM · prototype residual · frozen DINOv2 baselines |
-| 📊 **Honest benchmarks** | DeepPCB + VisA public datasets, failure analysis, robustness and latency studies |
-| 🌐 **Browser web inspector** | Drag-and-drop image testing with verdict, score, heatmap, boxes and benchmark evidence |
-| 🚀 **Deployment & edge prototype** | FastAPI · Docker · ONNX export · ESP32-CAM untested firmware draft |
+| 📊 **Honest benchmarks** | DeepPCB + VisA public datasets, group-split sweeps, bootstrap 95% CIs, official class-aware mAP/F-score, failure analysis |
+| 🌐 **Browser web inspector** | Drag-and-drop image testing with verdict, score, heatmap, boxes and live JSON-backed benchmark evidence |
+| 🚀 **Deployment & edge prototype** | FastAPI (threadpool + `/api/inspect/device`) · Docker · ONNX (5×5 blur parity) · ESP32-CAM untested firmware draft |
 
 ---
 
@@ -46,17 +46,20 @@ It is a complete software loop — not just a model notebook:
 
 ### DeepPCB — official 500-image test split
 
-**Class-agnostic box F1 at IoU 0.33.** Parameters selected on trainval/validation only, then frozen. For context, the DeepPCB authors report **98.6% mAP and 98.2% class-aware F-score** at IoU 0.33 using supervised object detectors ([tangsanli5201/DeepPCB](https://github.com/tangsanli5201/DeepPCB)).
+Parameters and keep threshold (`0.50`, stored in `.npz`) were selected on a **disjoint DeepPCB group-folder validation split** (`group77000`, `group92000`; detector-only candidates, no GT-centred oracle crops), then frozen for the official test split. Confidence intervals are 1,000-resample image-level 95% percentile bootstraps.
 
-| Method | Supervision | Precision | Recall | Class-agnostic box F1 @ IoU 0.33 |
+| Method | Supervision | Precision | Recall | Class-agnostic box F1 @ IoU 0.33 (95% CI) |
 |---|---|---:|---:|---:|
-| Classical reference | template | 0.489 | 0.807 | 0.609 |
+| Classical reference | template | 0.489 | 0.807 | 0.609 (0.582–0.639) |
 | DINOv2 template feature difference | template | 0.630 | 0.693 | 0.660 |
-| **Reference + defect classifier** | **template + labelled** | **0.872** | **0.786** | **0.827** |
+| **Reference + defect classifier** | **template + labelled** | **0.828** | **0.793** | **0.810 (0.789–0.831)** |
 
-- False-positive boxes reduced **2,654 → 362**
-- Matched defect-class accuracy: **85.7%** across six DeepPCB classes
-- Full protocol: [DeepPCB benchmark](docs/DEEPPCB_BENCHMARK.md) · [Error analysis](docs/ERROR_ANALYSIS.md)
+**Official DeepPCB class-aware evaluation (IoU 0.33, matching `evaluation/script.py`):**
+
+- Lightweight interpretable NumPy baseline (`Reference + defect classifier`): **6-class mAP `0.556`** (global AP `0.562`), **class-aware F-score `0.692` (95% CI `0.671–0.714`)** — vs. the DeepPCB authors' supervised deep object detectors (**98.6% mAP / 98.2% class-aware F-score**, [tangsanli5201/DeepPCB](https://github.com/tangsanli5201/DeepPCB)).
+- False-positive boxes reduced **2,654 → 517**; matched defect-class accuracy: **85.3% (95% CI `83.8%–86.8%`)** across six DeepPCB classes.
+- **Official split group overlap:** 7 of 11 test board-design groups appear in `trainval`; 4 test groups (`group12000`, `group12100`, `group12300`, `group90100`) are unseen.
+- Full protocol, sweeps & per-class AP: [DeepPCB benchmark](docs/DEEPPCB_BENCHMARK.md) · [Error analysis](docs/ERROR_ANALYSIS.md)
 
 ### VisA PCB — normal-only anomaly detection
 
@@ -80,7 +83,7 @@ Image-level AUROC `1.000` is a **pipeline sanity check** under this controlled s
 
 Reference detector: **40/40** defective synthetic boards detected, **0/10** normal false positives.
 
-> ⚠️ Benchmark results are research evidence, **not factory-performance claims** and not official class-aware mAP. Real-board photographs and Raspberry Pi / ESP32 hardware validation are the remaining steps toward v1.0.0.
+> ⚠️ Benchmark results are research evidence, **not factory-performance claims**. Real-board photographs and Raspberry Pi / ESP32 hardware validation are the remaining steps toward v1.0.0.
 
 <div align="center">
 <img src="assets/failure-gallery.png" alt="Failure-case gallery under camera shift" width="720">
@@ -119,14 +122,27 @@ pcb-inspector export-dataset \
   --train-per-class 40 --validation-per-class 10 --test-per-class 10
 ```
 
-Reproduce the evidence suite:
+Reproduce the published evidence suite:
 
 ```bash
+# Synthetic sanity & robustness
 pcb-inspector evaluate --samples-per-defect 10 --output outputs/evaluation.json
-pcb-inspector benchmark-deeppcb --root data/DeepPCB --split test
-pcb-inspector benchmark-visa --root data/VisA --model models/dinov2-small-quantized.onnx --seeds 7 11 23
 pcb-inspector robustness --samples-per-defect 6
 pcb-inspector latency --repeats 30
+
+# DeepPCB: group-split peak sweep, reference baseline, classifier train/sweep, official test + export
+pcb-inspector sweep-deeppcb-peaks --root data/DeepPCB --output docs/results/deeppcb-peak-sweep.json
+pcb-inspector benchmark-deeppcb --root data/DeepPCB --split test --output docs/results/deeppcb-test-full.json
+pcb-inspector train-deeppcb-classifier --root data/DeepPCB \
+  --output models/deeppcb-classifier.npz --report-output docs/results/deeppcb-classifier-training.json
+pcb-inspector benchmark-deeppcb-classifier --root data/DeepPCB \
+  --model models/deeppcb-classifier.npz --split test \
+  --export-predictions outputs/deeppcb-preds --output docs/results/deeppcb-classifier-test-full.json
+
+# VisA PCB: full official training normals, 2x2 tiles, 3 seeds
+pcb-inspector benchmark-visa --root data/VisA \
+  --model models/dinov2-small-quantized.onnx --tiles 2 --seeds 7 11 23 \
+  --output docs/results/visa-benchmark.json
 ```
 
 ---
@@ -138,7 +154,7 @@ docker compose up --build
 # or: pip install -e '.[api]' && pcb-inspector serve --host 127.0.0.1 --port 8000
 ```
 
-Open <http://127.0.0.1:8000/>, upload a test PCB image plus a normal reference of the same board design, and inspect the **verdict, anomaly score, heatmap, bounding boxes (generic `anomaly` detections with local score), alignment shift and latency** — with a benchmark-evidence panel comparing methods across DeepPCB and VisA. One-click synthetic demos included. Uploads are processed in memory and never stored.
+Open <http://127.0.0.1:8000/>, upload a test PCB image plus a normal reference of the same board design, and inspect the **verdict, anomaly score, heatmap, bounding boxes (generic `anomaly` detections with local score), alignment shift and latency** — with a benchmark-evidence panel loaded dynamically from `docs/results/*.json`. Microcontroller clients can call `POST /api/inspect/device` for a compact (<2 KB) JSON response without base64 images. One-click synthetic demos included. Uploads are streamed with size/pixel-bomb limits, processed in memory, and never stored.
 
 ---
 
@@ -151,13 +167,13 @@ Open <http://127.0.0.1:8000/>, upload a test PCB image plus a normal reference o
 | Method | Supervision | Idea | Best for |
 |---|---|---|---|
 | **Reference difference** | template | Aligned template comparison + peak-box extraction | Same-design boards with a golden reference |
-| **Defect classifier** | template + labelled | NumPy softmax crop classifier filtering false positives | Six-class DeepPCB inspection |
+| **Defect classifier** | template + labelled | NumPy softmax crop classifier filtering false positives | Six-class DeepPCB lightweight baseline |
 | **PatchCore-lite** | none (normal-only) | Handcrafted patch descriptors + greedy-coreset memory bank | Normal-only inspection, no labels |
 | **PaDiM** | none (normal-only) | Per-position Gaussian + Mahalanobis scoring | Aligned same-product boards |
 | **Prototype residual** | none (normal-only) | INP-inspired normal prototypes | Thesis-aligned research baseline |
 | **DINOv2 baselines** | none (VisA) / template (DeepPCB) | Frozen ViT-S/14 patch tokens (quantized ONNX): kNN patch memory on VisA, template feature difference on DeepPCB | Foundation-feature baselines |
 
-Supporting systems: phase-correlation alignment, perspective correction, augmentation/robustness studies, AUROC/AP/AUPRO/F1 metrics, threshold analysis, HTML dashboard with conveyor digital twin, FastAPI service, ONNX export, ESP32-CAM untested firmware draft.
+Supporting systems: shared `protocol.py` matching/group-splitting/bootstrap CIs, phase-correlation alignment, perspective correction, augmentation/robustness studies, AUROC/AP/AUPRO/F1 metrics, HTML dashboard with conveyor digital twin, FastAPI service, ONNX export (5×5 blur parity), ESP32-CAM untested firmware draft.
 
 ---
 
@@ -167,22 +183,23 @@ Supporting systems: phase-correlation alignment, perspective correction, augment
 src/pcb_defect_inspector/
 ├── synthetic.py          # PCB + defect generation with exact masks
 ├── dataset.py            # COCO/YOLO export, real-data validation
-├── deeppcb.py            # DeepPCB loader + benchmark
-├── classifier.py         # defect/background crop classifier
-├── deeppcb_classifier.py # classifier training + filtered benchmark
+├── protocol.py           # shared box matching, group splits, bootstrap 95% CIs
+├── provenance.py         # git/command/environment/SHA-256 benchmark provenance
+├── deeppcb.py            # DeepPCB loader, peak sweep + reference benchmark
+├── classifier.py         # defect/background crop classifier + .npz threshold
+├── deeppcb_classifier.py # group-split training, box-F1 sweep, official eval/export
 ├── dino_patchcore.py     # DINOv2 ONNX template feature diff + global kNN
 ├── visa.py               # VisA PCB loader + kNN patch-memory benchmark
-├── provenance.py         # git/environment/SHA-256 benchmark provenance
-├── detector.py           # reference + local-contrast detectors
+├── detector.py           # reference + local-contrast detectors (vectorised boxes)
 ├── models.py             # PatchCore-lite, PaDiM, prototype residual
 ├── alignment.py          # phase correlation, perspective correction
 ├── metrics.py            # AUROC, AP, AUPRO, F1
 ├── benchmark.py          # robustness, failure gallery, latency
-├── web.py / api.py       # browser inspector + FastAPI service
-├── onnx_export.py        # ONNX graph export
+├── web.py / api.py       # browser inspector + FastAPI service (/api/inspect/device)
+├── onnx_export.py        # ONNX graph export with 5x5 AveragePool parity
 └── cli.py                # command-line interface
 firmware/                 # ESP32-CAM untested firmware draft
-tests/                    # 41 unit + integration tests
+tests/                    # 54 unit + integration + parity + security tests
 docs/                     # benchmark, research and deployment documentation
 assets/                   # architecture + generated visuals
 ```
@@ -191,13 +208,14 @@ assets/                   # architecture + generated visuals
 
 ## ✅ Quality
 
-- **41 tests** passing on Python 3.11 + 3.12 (GitHub Actions)
-- **Ruff** clean · **68%** branch coverage
+- **54 tests** passing on Python 3.11 + 3.12 (GitHub Actions)
+- **Ruff** and **mypy** clean in CI (including with optional `[vit]` / PyTorch / timm installed) · **75%** branch coverage
 - Evidence-before-claims governance: [project charter](docs/PROJECT_CHARTER.md) · [quality gates](docs/QUALITY_GATES.md)
 - Synthetic, validation and real-data results always labelled separately
 
 ```bash
 PYTHONPATH=src python -m unittest discover -s tests -v
+ruff check . && mypy src
 ```
 
 ---
@@ -207,12 +225,12 @@ PYTHONPATH=src python -m unittest discover -s tests -v
 | | |
 |---|---|
 | [Benchmark report](docs/BENCHMARK_REPORT.md) | Synthetic evidence suite (pipeline sanity check) |
-| [DeepPCB benchmark](docs/DEEPPCB_BENCHMARK.md) | Official-test protocol + classifier |
+| [DeepPCB benchmark](docs/DEEPPCB_BENCHMARK.md) | Group-split sweeps, official class-aware mAP/F-score, group overlap |
 | [VisA benchmark](docs/VISA_BENCHMARK.md) | Normal-only PCB1–PCB4 results (DINOv2 kNN patch memory) |
 | [DINOv2 template feature difference](docs/DINO_PATCHCORE.md) | Foundation-feature DeepPCB baseline |
 | [Error analysis](docs/ERROR_ANALYSIS.md) | Weak classes + next experiments |
 | [Model card](docs/MODEL_CARD.md) · [Dataset card](docs/DATASET_CARD.md) | Intended use + limitations |
-| [Deployment guide](docs/DEPLOYMENT.md) | Docker, API, ESP32-CAM draft |
+| [Deployment guide](docs/DEPLOYMENT.md) | Docker, API, ONNX, ESP32-CAM draft |
 | [CV package](docs/CV_PACKAGE.md) | CV bullets, LinkedIn text, demo script |
 | [Roadmap](docs/ROADMAP.md) · [Research log](docs/RESEARCH_LOG.md) | Direction + dated evidence |
 
@@ -222,8 +240,8 @@ PYTHONPATH=src python -m unittest discover -s tests -v
 
 - [x] Synthetic generation, dataset export, alignment, robustness
 - [x] PatchCore-lite, PaDiM, prototype residual, frozen DINOv2 baselines
-- [x] DeepPCB + VisA public benchmarks, defect classifier, error analysis
-- [x] Web inspector, FastAPI, Docker, ONNX, ESP32-CAM untested firmware draft
+- [x] DeepPCB + VisA public benchmarks, group-split sweeps, official class-aware eval, error analysis
+- [x] Web inspector, FastAPI (`/api/inspect/device`), Docker, ONNX parity, ESP32-CAM untested firmware draft
 - [ ] Real PCB photograph validation (consented, redistributable)
 - [ ] Raspberry Pi / ESP32-CAM hardware latency validation
 - [ ] **v1.0.0** — real-board + hardware evidence complete
