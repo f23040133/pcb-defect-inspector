@@ -67,6 +67,26 @@ Mean inference latency was ~334 ms/image on CPU in the development environment
 configuration. Full machine-readable JSON with per-seed results and provenance:
 [`docs/results/visa-benchmark.json`](results/visa-benchmark.json).
 
+## 3-Seed Ablation: Tiling, Greedy k-Centre Coreset, and Local Aggregation
+
+Controlled 3-seed ablation (`train_limit = 50`, `memory_size = 1,024`, all
+official test images, `seeds = [7, 11, 23]`; full JSON:
+[`docs/results/visa-ablation.json`](results/visa-ablation.json)):
+
+| Configuration | Image AUROC | Pixel AUROC | AUPRO (@0.3) | Best pixel F1 (diag.) |
+|---|---:|---:|---:|---:|
+| `tiles=1`, random subsample | 0.808 ± 0.012 | 0.925 | 0.603 | 0.309 |
+| `tiles=2`, random subsample | 0.832 ± 0.014 | 0.949 | 0.774 | 0.333 |
+| **`tiles=2`, greedy k-centre coreset** | **0.887 ± 0.009** | **0.959** | **0.798** | **0.407** |
+| `tiles=2`, greedy k-centre + 3×3 local avg | 0.824 ± 0.002 | 0.931 | 0.654 | 0.368 |
+
+**Takeaways & Published SOTA Context:**
+
+- Increasing resolution (`tiles=1 → 2`) boosts AUPRO by **+17.1 pp** (`0.603 → 0.774`).
+- **Greedy k-centre coreset** outperforms random subsampling by **+5.5 pp Image AUROC** (`0.832 → 0.887`) and **+7.4 pp Best Pixel F1** (`0.333 → 0.407`), surpassing the 4,096-token full-train random baseline even with 50 training images.
+- **Negative result:** PatchCore-style 3×3 local spatial averaging degrades last-layer DINOv2 ViT tokens (`0.887 → 0.824` Image AUROC, `0.798 → 0.654` AUPRO) because ViT self-attention already aggregates global context, so extra spatial blurring over-smooths small PCB defects.
+- **SOTA context:** Full-precision mid-layer PatchCore [Roth et al., CVPR 2022] reaches ~95.1% mean image AUROC on VisA [Zou et al., ECCV 2022], and recent transformer methods (INP-Former [Luo et al., CVPR 2025]) exceed 96%. The remaining ~6–7 pp gap reflects our quantized last-layer ONNX ViT-S/14 lacking multi-scale mid-layer features.
+
 ### Reproduce
 
 ```bash
@@ -74,6 +94,11 @@ pcb-inspector benchmark-visa --root data/VisA \
   --model models/dinov2-small-quantized.onnx \
   --tiles 2 --seeds 7 11 23 \
   --output docs/results/visa-benchmark.json
+
+pcb-inspector ablate-visa --root data/VisA \
+  --model models/dinov2-small-quantized.onnx \
+  --train-limit 50 --memory-size 1024 --seeds 7 11 23 \
+  --output docs/results/visa-ablation.json
 ```
 
 For long CPU runs, pass `--checkpoint-dir <dir>` to save and resume completed
