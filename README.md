@@ -182,7 +182,8 @@ pcb-defect-inspector/
 │   ├── alignment.py           # Sub-pixel / integer phase-correlation board alignment
 │   ├── models.py              # Normal-only synthetic baselines (PatchCore-lite, Prototype, PaDiM)
 │   ├── revision.py            # ECO-conditioned paired Rev-A/Rev-B pilot dataset generator
-│   ├── revision_verifier.py   # Phase B baselines & ECO-conditioned bidirectional verifier
+│   ├── revision_verifier.py   # Phase B baselines & pixel-space ECO-conditioned verifier
+│   ├── revision_features.py   # Phase C DINOv2/Siamese feature-space ECO verifiers & ablations
 │   ├── protocol.py            # Shared IoU matching, group splits & 95% bootstrap CIs
 │   ├── metrics.py             # AUROC, AP & 256-threshold linearly interpolated AUPRO
 │   ├── provenance.py          # Git SHA, package versions & SHA-256 file provenance
@@ -204,7 +205,7 @@ pcb-defect-inspector/
 | **[Technical Report (PDF)](docs/TECHNICAL_REPORT.pdf)** · **[Markdown](docs/TECHNICAL_REPORT.md)** | 6-page academic report: architecture rationale, protocols, SOTA comparison & ablations |
 | [DeepPCB Benchmark](docs/DEEPPCB_BENCHMARK.md) | Group-split sweeps, `SiameseDefectCNN`, official class-aware mAP/F-score & split audit |
 | [VisA Benchmark](docs/VISA_BENCHMARK.md) | Corrected pixel protocol, `pcb1`–`pcb4` results & 3-seed coreset/aggregation ablation |
-| [Revision-Aware ECO Pilot](docs/REVISION_AWARE.md) · [Data Card](docs/REVISION_DATASET_CARD.md) | Phases A–B pilot: paired `Rev-A`/`Rev-B` + ECO generator, baselines vs. Method v1 & kill criteria |
+| [Revision-Aware ECO Pilot](docs/REVISION_AWARE.md) · [Data Card](docs/REVISION_DATASET_CARD.md) | Phases A–C pilot: ECO generator, fiducial homography, DINOv2/Siamese verifiers & ablations |
 | [DINOv2 Template Feature Diff](docs/DINO_PATCHCORE.md) | Training-free foundation-feature baseline on DeepPCB |
 | [Error Analysis](docs/ERROR_ANALYSIS.md) | Weak-class breakdown (`mousebite`, `pin-hole`) & classical proposal-recall ceiling |
 | [Synthetic Benchmark Report](docs/BENCHMARK_REPORT.md) | Controlled synthetic sanity checks, perturbation robustness & CPU latency |

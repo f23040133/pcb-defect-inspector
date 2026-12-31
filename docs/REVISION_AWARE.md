@@ -1,7 +1,8 @@
 # ECO-Conditioned Bidirectional Revision Verification for PCB Inspection
 
-**Status:** Phases A & B complete (synthetic paired generator, 200-sample board-disjoint pilot, 3 reference-difference baselines vs. ECO-Conditioned Method v1, frozen test evaluation with 1,000-resample 95% bootstrap CIs, and camera-perturbation stress test).  
-**Modules:** [`revision.py`](../src/pcb_defect_inspector/revision.py) · [`revision_verifier.py`](../src/pcb_defect_inspector/revision_verifier.py) · **Data Card:** [`REVISION_DATASET_CARD.md`](REVISION_DATASET_CARD.md) · **Result JSONs:** [`revision-eco-pilot-v1-summary.json`](results/revision-eco-pilot-v1-summary.json) · [`revision-phase-b-benchmark.json`](results/revision-phase-b-benchmark.json)
+**Status:** Phases A, B & C complete (synthetic paired generator, 200-sample board-disjoint pilot, fiducial homography registration with rotation-phase fallback, pixel-space vs. DINOv2/Siamese feature-space verifiers, multi-severity degradation curve, and registration ablation — real photographed PCB validation is Phase D).  
+**Modules:** [`alignment.py`](../src/pcb_defect_inspector/alignment.py) · [`revision.py`](../src/pcb_defect_inspector/revision.py) · [`revision_verifier.py`](../src/pcb_defect_inspector/revision_verifier.py) · [`revision_features.py`](../src/pcb_defect_inspector/revision_features.py)  
+**Data Card:** [`REVISION_DATASET_CARD.md`](REVISION_DATASET_CARD.md) · **Result JSONs:** [`revision-eco-pilot-v1-summary.json`](results/revision-eco-pilot-v1-summary.json) · [`revision-phase-b-benchmark.json`](results/revision-phase-b-benchmark.json) · [`revision-phase-c-benchmark.json`](results/revision-phase-c-benchmark.json)
 
 ---
 
@@ -16,7 +17,7 @@ Naive spatial masking ("ignore differences inside ECO bounding boxes") fails in 
 3. **Imperfect shop-floor documentation:** an unlogged board modification occurs outside the ECO (`incomplete_note`), or an ECO packet contains stale/erroneous coordinates or non-existent targets (`wrong_note`).
 
 **Core Research Question:**  
-> *Given an aligned `(Rev-A, Rev-B)` PCB image pair and a structured/natural-language ECO specification, can a lightweight conditioned verifier perform **bidirectional verification** — confirming that all authorised changes occurred completely while simultaneously localising unauthorised defects (even inside authorised regions) and flagging inconsistent ECO notes?*
+> *Given a `(Rev-A, Rev-B)` PCB image pair under realistic camera/lighting jitter and a structured/natural-language ECO specification, can a lightweight conditioned verifier perform **bidirectional verification** — confirming that all authorised changes occurred completely while simultaneously localising unauthorised defects (even inside authorised regions) and flagging inconsistent ECO notes?*
 
 ---
 
@@ -45,81 +46,93 @@ Naive spatial masking ("ignore differences inside ECO bounding boxes") fails in 
 <sub><b>Figure 1:</b> Deterministic samples across all 7 hard-case categories (`assets/revision-pilot-samples.png`). Cyan boxes show input ECO bounding boxes; Column 3 overlays `authorised_mask` (emerald), `defect_mask` (crimson), and unmasked pixel differences (amber).</sub>
 </div>
 
-### Seven Hard-Case Categories & 200-Sample Pilot Split
-
-Input `eco/*.json` files contain **only** shop-floor ECO claims (`eco_id`, `board_id`, `from_revision`, `to_revision`, `natural_language`, and `entries` with `entry_id`, `change_type`, `designator`, `bbox`, `description`); ground-truth audit labels live exclusively in `labels/*.json`. Splits are strictly board-disjoint (`24` `train` / `8` `validation` / `8` `test` unique base boards).
-
-| `hard_case` | Board Verdict | `eco_compliant` | `has_unauthorised_defect` | Pixel & Mask Invariant | Pilot Count (`train / val / test`) |
-| :--- | :---: | :---: | :---: | :--- | :---: |
-| `correct_change` | `accept` | `True` | `False` | `(Rev-B != Rev-A)` equals `authorised_mask > 0`; `defect_mask == 0` | 30 (`18 / 6 / 6`) |
-| `missing_authorised_change` | `reject` | `False` | `False` | Omitted ECO entry has `Rev-B == Rev-A` inside its `bbox` while `authorised_mask > 0` | 29 (`17 / 6 / 6`) |
-| `partial_change` | `reject` | `False` | `False` | `(Rev-B != Rev-A)` is a strict subset (`8%–90%`) of `authorised_mask > 0` | 29 (`17 / 6 / 6`) |
-| `defect_inside_authorised` | `reject` | `True` | `True` | ECO change applied + physical defect overlapping `authorised_mask` (`> 0` px) | 29 (`17 / 6 / 6`) |
-| `defect_outside_authorised` | `reject` | `True` | `True` | ECO change applied + physical defect strictly disjoint from `authorised_mask` (`0` px) | 29 (`17 / 6 / 6`) |
-| `incomplete_note` | `reject` | `False` | `False` | Two board changes applied, one omitted from ECO (`(Rev-B != Rev-A)` outside `authorised_mask`) | 27 (`17 / 5 / 5`) |
-| `wrong_note` | `reject` | `False` | `False` | ECO lists `wrong_location` (`IoU = 0` with true change) or `not_present` (bare-board target) | 27 (`17 / 5 / 5`) |
+Input `eco/*.json` files contain **only** shop-floor ECO claims (`eco_id`, `board_id`, `from_revision`, `to_revision`, `natural_language`, and `entries` with `entry_id`, `change_type`, `designator`, `bbox`, `description`); ground-truth audit labels live exclusively in `labels/*.json`. Splits are strictly board-disjoint (`24` `train` / `8` `validation` / `8` `test` unique base boards; `120 / 40 / 40` samples).
 
 ---
 
-## 4. Phase B Baselines & ECO-Conditioned Method v1
+## 4. Phase B Summary: Pixel-Space Methods & Camera-Jitter Collapse
 
-At inference time, every method receives **only** `(rev_a_image, rev_b_image, eco_dict)`. All trainable parameters of Method v1 are fitted strictly on `train` (`120` samples, `24` boards), and all operating thresholds are selected strictly on `validation` (`40` samples, `8` disjoint boards) by maximising validation balanced accuracy before a single frozen evaluation on `test` (`40` samples, `8` unseen boards).
-
-1. **Baseline 1a — No-Note Reference Difference (`NoNoteReferenceBaseline`):** runs [`inspect_against_reference`](../src/pcb_defect_inspector/detector.py) with `Rev-A` as the golden reference (`validation`-selected `threshold = 0.12`).
-2. **Baseline 1b — Simple ECO Masking (`SimpleECOMaskingBaseline`):** zeroes raw RGB differences inside `eco.entries[*].bbox` (padded by `2 px` to prevent `5x5` box-blur edge bleed) and runs the reference detector outside (`validation`-selected `threshold = 0.12`).
-3. **Baseline 1c — Masking + Stricter Inside Threshold (`MaskingPlusStrictInsideBaseline`):** adds an unclipped smoothed RMS-difference detector inside ECO boxes with a stricter threshold (`validation`-selected `outside_threshold = 0.12`, `inside_threshold = 0.78`).
-4. **Method v1 — ECO-Conditioned Bidirectional Verifier (`ECOConditionedVerifier`):**
-   - *Type-conditioned pixel-transition suppression (inside ECO boxes):* represents each changed pixel inside `entry.bbox` by a 17-D transition vector `[RGB_A, RGB_B, dRGB, mean3(RGB_A), mean3(RGB_B), 0.35*u, 0.35*v]` and scores Euclidean distance to a 96-prototype greedy k-centre coreset learned from clean `train` examples of `entry.change_type` (normalised by the 99th-percentile clean distance). Valid authorised transitions are suppressed while co-located physical defects (`burn_mark`, `solder_bridge`, `scratch`, or `missing_component` under `component_value_changed`) produce contiguous high-residual blobs (`validation`-selected `inside_defect_threshold = 1.15`).
-   - *Forward per-entry compliance head:* extracts a 22-D spatial-strip, core/ring, and `Rev-A` precondition context descriptor (`bbox +/- 6 px`) interacted with `one_hot(change_type)` (`138` dims) and predicts `{"applied", "missing", "partial", "wrong_note"}` via an inverse-frequency-weighted L2-regularised multinomial logistic classifier (`validation`-selected `applied_prob_threshold = 0.65`).
-   - *Outside-ECO detector:* runs the `0.12`-threshold reference detector outside `M_eco` to catch `defect_outside_authorised`, `incomplete_note`, and `wrong_location` changes.
+In Phase B ([`revision-phase-b-benchmark.json`](results/revision-phase-b-benchmark.json)), pixel-space [`ECOConditionedVerifier`](../src/pcb_defect_inspector/revision_verifier.py) (`eco_conditioned_v1`) reached **`1.000`** balanced accuracy on pixel-aligned test boards (vs. `0.750` for simple ECO masking and strict-inside thresholding, which both scored `0.000` on missing/partial changes and `0.169` pixel F1 on co-located inside-ECO defects). However, under realistic camera/lighting perturbation (`±6%` brightness, `0.94` contrast, `σ = 3.2` noise, `±2 px` shift, `±0.7°` rotation + integer phase alignment), **every** pixel-space method collapsed to **`0.500` balanced accuracy** with **`1.000` `correct_change` false-alarm rate**.
 
 ---
 
-## 5. Phase B Results (`docs/results/revision-phase-b-benchmark.json`)
+## 5. Phase C: Fiducial Homography Registration + Feature-Space ECO Conditioning
 
-### 5.1 Frozen Board-Disjoint Test Split (`40` Samples, `8` Unseen Boards, 95% Bootstrap CIs)
+Phase C addresses both root causes of the Phase B stress-test collapse without weakening the frozen protocol (all model weights fitted strictly on `train`, all thresholds tuned strictly on `validation`, one frozen evaluation pass on the `40`-sample `8`-board `test` split with 1,000-resample 95% bootstrap CIs):
 
-| Metric | 1a. No-Note Reference | 1b. Simple ECO Masking | 1c. Masking + Strict Inside | **2. Method v1 (`ECOConditionedVerifier`)** |
-| :--- | :---: | :---: | :---: | :---: |
-| **Balanced Accuracy (95% CI)** | 0.456 (0.400–0.500) | 0.750 (0.662–0.838) | 0.750 (0.662–0.838) | **1.000 (1.000–1.000)** |
-| **Board `reject` F1 (95% CI)** | 0.873 (0.788–0.947) | 0.667 (0.500–0.800) | 0.667 (0.500–0.800) | **1.000 (1.000–1.000)** |
-| **`correct_change` False-Alarm Rate ↓** | 1.000 (1.000–1.000) | **0.000 (0.000–0.000)** | **0.000 (0.000–0.000)** | **0.000 (0.000–0.000)** |
-| **`defect_inside_authorised` Localisation Recall** | 1.000 *(unselective)* | 0.500 (0.167–0.833) | 0.500 (0.167–0.833) | **1.000 (1.000–1.000)** |
-| **`defect_inside_authorised` Defect Pixel F1** | 0.544 | 0.169 | 0.169 | **0.855** |
-| **`defect_outside_authorised` Localisation Recall** | 1.000 (1.000–1.000) | **1.000 (1.000–1.000)** | **1.000 (1.000–1.000)** | **1.000 (1.000–1.000)** |
-| **`defect_outside_authorised` Defect Pixel F1** | 0.479 | **0.839** | **0.839** | **0.839** |
-| **Missing / Partial Change Detection Rate** | 0.917 *(via other entry)* | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) | **1.000 (1.000–1.000)** |
-| **`incomplete_note` Detection Rate** | 1.000 (1.000–1.000) | **1.000 (1.000–1.000)** | **1.000 (1.000–1.000)** | **1.000 (1.000–1.000)** |
-| **`wrong_note` Detection Rate** | 0.600 (0.200–1.000) | 0.600 (0.200–1.000) | 0.600 (0.200–1.000) | **1.000 (1.000–1.000)** |
-| **Mean Latency (ms / pair, CPU)** | 49.6 ms | **26.4 ms** | 32.5 ms | 62.6 ms |
-
-### 5.2 Camera & Lighting Perturbation Stress Test (`+/-6%` Brightness, `0.94` Contrast, `sigma=3.2` Noise, `+/-2 px` Shift, `+/-0.7°` Rotation + Integer Phase Alignment)
-
-| Method | Balanced Accuracy | `correct_change` FAR ↓ | `defect_inside` Localisation Recall | `defect_inside` Pixel F1 | `defect_outside` Localisation Recall |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| 1a. No-Note Reference | 0.500 | 1.000 | 1.000 *(flags whole board)* | 0.095 | 0.667 |
-| 1b. Simple ECO Masking | 0.500 | 1.000 | 0.500 | 0.010 | 0.667 |
-| 1c. Masking + Strict Inside | 0.500 | 1.000 | 0.500 | 0.010 | 0.667 |
-| **2. Method v1 (`ECOConditionedVerifier`)** | 0.500 | 1.000 | **0.833** | 0.082 | 0.667 |
+1. **Two-Tier Homography / Affine Registration ([`alignment.py`](../src/pcb_defect_inspector/alignment.py)):**
+   - *Primary (`fiducial_homography`):* detects the 4 bright circular corner mounting holes/fiducials to sub-pixel intensity-weighted centroid precision and solves an 8-DOF perspective homography (`register_to_reference`).
+   - *Fallback (`rotation_phase_correlation`):* when fiducials are occluded/absent, runs coarse-to-fine rotation search (`[-3°, +3°]`, `0.5° -> 0.1°`) + parabolic sub-pixel FFT phase correlation and warps via inverse affine transform (`0.007–0.016 px` residual on rotation+shift).
+2. **Photometric Normalisation & Shift-Tolerant Outside Check ([`revision_features.py`](../src/pcb_defect_inspector/revision_features.py)):**
+   - `photometric_normalise` aligns per-channel brightness/contrast of `Rev-B` to `Rev-A` using robust 15th/50th/85th quantiles over valid non-ECO pixels.
+   - `shift_tolerant_rgb_diff` computes the 3×3 local-shift minimum RMS difference to suppress 1-px sub-pixel registration edge halos outside ECO boxes.
+3. **Two Feature-Space ECO-Conditioned Verifiers (Method v2):**
+   - **Variant A — `DinoV2ECOVerifier` (`dinov2_eco_v2`):** frozen quantized DINOv2 ViT-S/14 ONNX (`tiles=1`) patch tokens on padded ECO crops + shift-tolerant token cosine distance + 24-D PCA token-diff coresets + 5-class ECO-conditioned multinomial head (`applied`, `missing`, `partial`, `wrong_note`, `applied_with_inside_defect`).
+   - **Variant B — `SiameseECOVerifier` (`siamese_eco_cnn_v2`, 86,357 params):** compact PyTorch two-stream CNN trained on `train` (18 epochs, 17.5 s on 1 CPU thread) with online photometric + geometric jitter augmentation (`±10%` brightness, `0.88–1.06` contrast, `σ <= 4.5` noise, `±1 px` shift, `±1.3°` rotation), fusing `[f_a, f_b, f_b - f_a, |f_b - f_a|, eco_box_mask]` with a 32-D `change_type` embedding to classify all 5 entry states.
 
 ---
 
-## 6. Honest Failure Analysis, Kill-Criteria Audit & Conference Viability
+## 6. Phase C Results (`docs/results/revision-phase-c-benchmark.json`)
 
-1. **Why Simple Masking (`1b`) reached `0.500` (not `0.000`) on `defect_inside_authorised`, yet only `0.169` Pixel F1:**  
-   Because Phase A ECO bounding boxes tightly enclose the authorised change footprint (e.g., a `24x11` silkscreen plaque or `comp_box`), 3 of the 6 inside-ECO test defects (`burn_mark`, `missing_component` pad tips) spilled a thin outer rim outside `bbox + 2 px`. Simple masking detected that outer spillover (yielding `0.169` defect pixel F1 because the core defect was masked out) and missed all 3 defects (`solder_bridge`, `scratch`) contained wholly inside `bbox`. Method v1 caught `6/6` (`1.000`) and raised inside-defect pixel F1 from **`0.169` to `0.855` (+68.6 pp)**.
-2. **Why Strict Inside Thresholding (`1c`) collapsed onto Simple Masking (`1b`):**  
-   In the validation sweep, lowering `inside_threshold` to `0.62` recovered `1.000` inside-defect recall, **but dropped validation balanced accuracy to `0.574`** because legitimate `component_added`, `component_removed`, and `silkscreen_changed` edits already create scalar RGB deltas of `0.65–0.76` (larger than a `burn_mark` at `~0.32` or `solder_bridge` at `~0.55`). Validation tuning therefore pushed `inside_threshold` to `0.78` to protect `correct_change` specificity, eliminating any gain over `1b`. Furthermore, no upper difference threshold can detect **absence** of change (`0.000` on `missing_authorised_change`, `partial_change`, and `wrong_note: not_present`).
-3. **Where Method v1 Wins — and Where It Loses (Stress-Test Failure Mode):**  
-   - **Wins (aligned boards, Kill Criterion 2 PASSED):** Conditioning pixel-transition prototypes and spatial compliance on `change_type` beats simple masking by **`+25.0 pp` balanced accuracy**, **`+33.3 pp` reject F1**, **`+100.0 pp` on missing/partial changes**, **`+50.0 pp` recall (`+68.6 pp` pixel F1) on co-located inside-ECO defects**, and **`+40.0 pp` on `wrong_note`** (catching `not_present` bare-board claims that leave `Rev-A == Rev-B`).
-   - **Loses (rotational/photometric jitter, Kill Criterion 1 & 3 warning):** Under just `+/-0.7°` board rotation and `+/-6%` lighting shift, integer translation-only `align_to_reference` leaves `~3.9 px` rotational edge displacement at board corners (`320 * sin(0.7°)`). Those high-contrast component/via edge residuals exceed `outside_threshold = 0.12` on every board, driving **`correct_change` false-alarm rate to `1.000`** for *all* pixel-difference methods (including Method v1, which also fires false inside-ECO defect alarms along unaligned pin edges and is `2.4x` slower than simple masking at `62.6 ms` vs. `26.4 ms`).
-4. **Conference-Paper Pilot Viability Verdict:**  
-   - **Formulation & hard-case taxonomy: VIABLE.** Paired `(Rev-A, Rev-B, ECO)` bidirectional verification exposes a clear structural failure of both single-image VLM filtering (VELM 2025) and spatial masking (`0.750` balanced accuracy ceiling).
-   - **Current pixel-space synthetic implementation alone: NOT YET PUBLISHABLE.** Submitting a clean-2D-only `1.000` result would fail peer review immediately because `+/-0.7°` rotation breaks pixel-level subtraction. To turn this pilot into a credible workshop/conference submission (e.g., CVPRW VAND, IEEE CASE, WACV), Phase C must: (a) replace integer translation with **4-fiducial homography/affine registration**, (b) move conditioning from raw RGB pixels to **shift-tolerant multi-scale patch embeddings** (frozen `DINOv2` or an augmentation-trained Siamese CNN) that keep `correct_change` FAR `< 0.10` on the perturbed stress test, and (c) validate on **30–50 real photographed multi-revision / reworked PCB pairs**.
+### 6.1 Registration Residual Error on Frozen Test Split (`40` Samples, `8` Unseen Boards)
+
+| Perturbation Severity | Profile | Legacy Integer Phase Mean / Max Residual (px) | **Phase C Fiducial Homography Mean / Max Residual (px)** | Residual Reduction |
+| :--- | :--- | :---: | :---: | :---: |
+| **Mild** | `±3%` bright, `0.97` contr, `σ=1.5`, `±1 px`, `±0.3°` | `1.990 / 1.996` | **`0.036 / 0.040`** (`40/40` fiducial) | **55×** |
+| **Medium** *(Phase B stress)* | `±6%` bright, `0.94` contr, `σ=3.2`, `±2 px`, `±0.7°` | `4.660 / 4.747` | **`0.036 / 0.052`** (`40/40` fiducial) | **130×** |
+| **Hard** | `±10%` bright, `0.90` contr, `σ=4.5`, `±3 px`, `±1.2°`, `persp=0.015` | `11.206 / 12.622` | **`0.054 / 0.074`** (`40/40` fiducial) | **208×** |
+
+### 6.2 Aligned vs. Multi-Severity Perturbed Degradation Curve (with Fiducial Homography, 95% Bootstrap CIs)
+
+| Method | Aligned BalAcc (FAR ↓) | Mild BalAcc (FAR ↓) | **Medium BalAcc (95% CI) / FAR ↓** | Hard BalAcc (FAR ↓) | Med `in_loc` / `miss_part` / `wrong` | Latency (ms) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1a. No-Note Reference | 0.456 (1.000) | 0.500 (1.000) | 0.500 (0.500–0.500) / 1.000 | 0.500 (1.000) | 1.000* / 1.000* / 1.000* | 49.6–190.2 |
+| 1b. Simple ECO Masking | 0.750 (0.000) | 0.500 (1.000) | 0.500 (0.500–0.500) / 1.000 | 0.500 (1.000) | 0.667* / 1.000* / 1.000* | 25.4–96.5 |
+| 1c. Masking + Strict Inside | 0.750 (0.000) | 0.500 (1.000) | 0.500 (0.500–0.500) / 1.000 | 0.500 (1.000) | 0.667* / 1.000* / 1.000* | 30.7–119.4 |
+| Phase B Pixel Method v1 | **1.000 (0.000)** | 0.500 (1.000) | 0.500 (0.500–0.500) / 1.000 | 0.500 (1.000) | 0.833* / 1.000* / 1.000* | 57.8–147.5 |
+| Phase C `dinov2_eco_v2` | 0.652 (0.667) | 0.750 (0.500) | 0.750 (0.500–1.000) / 0.500 | 0.583 (0.833) | 0.833 / 1.000 / 1.000 | 187.4–281.1 |
+| **Phase C `siamese_eco_cnn_v2`** | **0.971 (0.000)** | **0.985 (0.000)** | **0.902 (0.722–1.000) / 0.167** | **0.667 (0.667)** | **0.667 / 1.000 / 1.000** | **94.8–109.3** |
+
+*\*Under perturbation, pixel-space methods (`1a`, `1b`, `1c`, `v1`) reject 100% of boards due to lighting/noise (`FAR = 1.000`), so their `1.000` recall on reject cases is unselective (trivial all-reject collapse).*
+
+### 6.3 Registration Ablation on `Medium` Perturbation (`Legacy Int Phase` vs. `Fiducial Homography`)
+
+| Method | Legacy Int Phase (`4.66 px` residual) BalAcc / FAR ↓ / `in_loc` pixF1 | **Fiducial Homography (`0.036 px` residual) BalAcc / FAR ↓ / `in_loc` pixF1** |
+| :--- | :---: | :---: |
+| Phase B Pixel Method v1 | `0.500 / 1.000 / 0.082` | `0.500 / 1.000 / 0.081` *(homography alone fails without photometric/feature robustness)* |
+| Phase C `dinov2_eco_v2` | `0.500 / 1.000 / 0.275` | `0.750 / 0.500 / 0.501` |
+| **Phase C `siamese_eco_cnn_v2`** | `0.500 / 1.000 / 0.273` *(feature verifier alone fails without homography)* | **`0.902 / 0.167 / 0.524`** *(both components required)* |
 
 ---
 
-## 7. Reproduction Commands
+## 7. Pre-Registered Success Bar Verdict & Honest Failure Analysis
+
+Pre-registered Phase C bar on `medium` perturbation (`aligned BalAcc >= 0.95`, `perturbed BalAcc >= 0.85`, `perturbed correct_change FAR < 0.10`):
+
+- **`siamese_eco_cnn_v2`:**
+  - Aligned balanced accuracy `>= 0.95`: **PASS (`0.971`, CI `0.926–1.000`, `FAR = 0.000`)**.
+  - Medium perturbed balanced accuracy `>= 0.85`: **PASS (`0.902`, CI `0.722–1.000`, `+40.2 pp` over Phase B)**; Mild perturbed hits **`0.985`** (`FAR = 0.000`).
+  - Medium perturbed `correct_change` FAR `< 0.10`: **NARROWLY MISSED (`0.167` = `1/6` boards)** — reported plainly without test-set retuning.
+- **Exact root-cause diagnosis of every remaining failure:**
+  1. **Why `siamese_eco_cnn_v2` missed the `< 0.10` FAR bar by 1 board on `medium` (and degraded to `0.667` FAR on `hard`):** Every single false alarm on `correct_change` (`test_0035` on `medium`; 4/6 boards on `hard`) came from the **outside-ECO shift-tolerant RGB detector** (`outside_unauthorised_change_or_defect`), where bilinear perspective resampling + `σ = 3.2–4.5` noise pushed a small patch just over `outside_threshold = 0.26`. By contrast, the **Siamese CNN entry head had `0/6` false rejections on `correct_change` across ALL 4 severities (`aligned`, `mild`, `medium`, `hard`)**. Replacing the outside-ECO RGB detector with a learned/feature-space outside anomaly head (or patch-NCC) is the clearest fix.
+  2. **Why `dinov2_eco_v2` underperformed `siamese_eco_cnn_v2` (`0.750` vs. `0.902` on `medium`):** Frozen 16×16 last-layer DINOv2 ViT tokens are too spatially coarse to separate full vs. partial `silkscreen_changed` and `component_value_changed` edits, causing false `entry_partial` alarms on clean `correct_change` boards (`test_0014`, `test_0021`).
+  3. **Inside-ECO defect recall (`0.667` on `siamese_eco_cnn_v2` vs. `0.833` on `dinov2_eco_v2`):** `siamese_eco_cnn_v2` missed `test_0017_defect_inside_authorised` (a thin `scratch` inside a `trace_reroute` box) and under-localised a `burn_mark` (`test_0024`), indicating that 48×48 resized crops can wash out thin scratches.
+
+---
+
+## 8. Remaining Gap to Paper — Phase D (Physical Real-Board Validation)
+
+Phases A–C prove that (1) ECO-conditioned bidirectional verification exposes a `0.750` structural ceiling in spatial masking, and (2) **both** sub-pixel homography registration (`0.036 px`) and augmentation-trained feature-space conditioning (`0.902` medium balanced accuracy vs. `0.500` for every pixel-space baseline) are strictly necessary under camera/lighting jitter.
+
+However, **synthetic 2D boards alone are not sufficient for a conference publication.** **Phase D** (physical validation) requires Myan to collect a real photographed dataset of **30–50 paired PCB revisions / controlled rework pairs** under a fixed camera rig with real lighting variation:
+
+1. **Physical pair collection (`Rev-A` vs. `Rev-B`):** photograph bare or populated PCBs before and after real rework (component added, depopulated, resistor/capacitor swapped, jumper wire reroute, silkscreen/label mark) plus deliberate defects (solder bridge, lifted/missing part, scratch/flux burn) inside and outside reworked zones.
+2. **Board-level consent & split protocol:** log `board_id`, lighting condition, and `eco/*.json` using `docs/ANNOTATION_PROTOCOL.md` and `pcb-inspector validate-dataset`.
+3. **Model upgrade for real 3D parallax & outside-ECO robustness:** replace the outside-ECO RGB threshold with a feature-space / patch-NCC outside detector and evaluate zero-shot + few-shot fine-tuning of `SiameseECOVerifier` and mid-layer `DINOv2`/`INP-Former` features on the real 30–50 pair benchmark.
+
+---
+
+## 9. Reproduction Commands
 
 ```bash
 # 1. Export the 200-sample board-disjoint Phase A pilot locally (gitignored)
@@ -128,8 +141,14 @@ pcb-inspector export-revision-pilot \
   --train-samples 120 --validation-samples 40 --test-samples 40 \
   --summary-output docs/results/revision-eco-pilot-v1-summary.json
 
-# 2. Run Phase B validation tuning, frozen test benchmark (1,000-bootstrap CIs) & stress test
+# 2. Run Phase B pixel-space baselines vs. Method v1
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 pcb-inspector benchmark-revision-pilot \
   --root data/exported/revision-eco-pilot-v1 \
   --output docs/results/revision-phase-b-benchmark.json
+
+# 3. Run Phase C registration + DINOv2 / Siamese feature-space benchmark across mild/medium/hard
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 pcb-inspector benchmark-revision-phase-c \
+  --root data/exported/revision-eco-pilot-v1 \
+  --dinov2-model models/dinov2-small-quantized.onnx \
+  --output docs/results/revision-phase-c-benchmark.json
 ```
