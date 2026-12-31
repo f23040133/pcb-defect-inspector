@@ -1,0 +1,266 @@
+{
+  "benchmark": "DeepPCB reference + Two-Stream Siamese CNN",
+  "architecture": "SiameseDefectCNN",
+  "supervision": "template + labelled",
+  "split": "test",
+  "samples": 500,
+  "ground_truth_boxes": 3140,
+  "candidate_boxes_before_filter": 5189,
+  "kept_boxes": 2700,
+  "keep_threshold": 0.9,
+  "keep_threshold_source": "model_pt",
+  "refine_boxes": true,
+  "image_detection_rate": 0.974,
+  "box_metrics": {
+    "iou_0.33": {
+      "true_positives": 2504,
+      "false_positives": 196,
+      "false_negatives": 636,
+      "precision": 0.927407,
+      "recall": 0.797452,
+      "f1": 0.857534,
+      "bootstrap_95_ci": {
+        "precision": {
+          "point": 0.927407,
+          "ci_low": 0.9106,
+          "ci_high": 0.942847
+        },
+        "recall": {
+          "point": 0.797452,
+          "ci_low": 0.773092,
+          "ci_high": 0.820354
+        },
+        "f1": {
+          "point": 0.857534,
+          "ci_low": 0.839517,
+          "ci_high": 0.874768
+        }
+      }
+    },
+    "iou_0.50": {
+      "true_positives": 2438,
+      "false_positives": 262,
+      "false_negatives": 702,
+      "precision": 0.902963,
+      "recall": 0.776433,
+      "f1": 0.834932,
+      "bootstrap_95_ci": {
+        "precision": {
+          "point": 0.902963,
+          "ci_low": 0.884688,
+          "ci_high": 0.919402
+        },
+        "recall": {
+          "point": 0.776433,
+          "ci_low": 0.752253,
+          "ci_high": 0.800254
+        },
+        "f1": {
+          "point": 0.834932,
+          "ci_low": 0.816365,
+          "ci_high": 0.852194
+        }
+      }
+    }
+  },
+  "matched_class_accuracy_iou_0.33": 0.971645,
+  "matched_class_accuracy_bootstrap_95_ci": {
+    "point": 0.971645,
+    "ci_low": 0.964542,
+    "ci_high": 0.978397,
+    "n_resamples": 1000,
+    "confidence": 0.95
+  },
+  "official_class_aware_eval": {
+    "iou_constraint": 0.33,
+    "gt_boxes": 3140,
+    "predicted_boxes": 2700,
+    "class_aware_true_positives": 2433,
+    "official_script_global": {
+      "precision": 0.901111,
+      "recall": 0.774841,
+      "f_score": 0.833219,
+      "ap": 0.74306,
+      "bootstrap_95_ci": {
+        "precision": {
+          "point": 0.901111,
+          "ci_low": 0.882897,
+          "ci_high": 0.916828
+        },
+        "recall": {
+          "point": 0.774841,
+          "ci_low": 0.750883,
+          "ci_high": 0.797954
+        },
+        "f1": {
+          "point": 0.833219,
+          "ci_low": 0.814511,
+          "ci_high": 0.850706
+        }
+      }
+    },
+    "class_aware_map_6class": 0.750894,
+    "per_class": {
+      "open": {
+        "gt_boxes": 659,
+        "predicted_boxes": 576,
+        "true_positives": 519,
+        "precision": 0.901042,
+        "recall": 0.787557,
+        "f1": 0.840486,
+        "ap": 0.712923
+      },
+      "short": {
+        "gt_boxes": 478,
+        "predicted_boxes": 437,
+        "true_positives": 404,
+        "precision": 0.924485,
+        "recall": 0.845188,
+        "f1": 0.88306,
+        "ap": 0.836835
+      },
+      "mousebite": {
+        "gt_boxes": 586,
+        "predicted_boxes": 511,
+        "true_positives": 411,
+        "precision": 0.804305,
+        "recall": 0.701365,
+        "f1": 0.749316,
+        "ap": 0.676657
+      },
+      "spur": {
+        "gt_boxes": 483,
+        "predicted_boxes": 378,
+        "true_positives": 343,
+        "precision": 0.907407,
+        "recall": 0.710145,
+        "f1": 0.796748,
+        "ap": 0.705862
+      },
+      "copper": {
+        "gt_boxes": 464,
+        "predicted_boxes": 440,
+        "true_positives": 414,
+        "precision": 0.940909,
+        "recall": 0.892241,
+        "f1": 0.915929,
+        "ap": 0.856658
+      },
+      "pin-hole": {
+        "gt_boxes": 470,
+        "predicted_boxes": 358,
+        "true_positives": 342,
+        "precision": 0.955307,
+        "recall": 0.72766,
+        "f1": 0.826087,
+        "ap": 0.716432
+      }
+    }
+  },
+  "exported_predictions_zip": "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/0059f0fd-c6c1-42ef-aadb-c0178bb9dec3/scratch/deeppcb_cnn_preds/submit.zip",
+  "group_overlap": {
+    "trainval_groups": [
+      "group00041",
+      "group13000",
+      "group20085",
+      "group44000",
+      "group50600",
+      "group77000",
+      "group92000"
+    ],
+    "test_groups": [
+      "group00041",
+      "group12000",
+      "group12100",
+      "group12300",
+      "group13000",
+      "group20085",
+      "group44000",
+      "group50600",
+      "group77000",
+      "group90100",
+      "group92000"
+    ],
+    "shared_groups": [
+      "group00041",
+      "group13000",
+      "group20085",
+      "group44000",
+      "group50600",
+      "group77000",
+      "group92000"
+    ],
+    "trainval_group_count": 7,
+    "test_group_count": 11,
+    "shared_group_count": 7,
+    "all_test_groups_seen_in_trainval": false
+  },
+  "per_class_recall_iou_0.33": {
+    "copper": {
+      "matched": 416,
+      "total": 464,
+      "recall": 0.896552
+    },
+    "mousebite": {
+      "matched": 433,
+      "total": 586,
+      "recall": 0.738908
+    },
+    "open": {
+      "matched": 539,
+      "total": 659,
+      "recall": 0.817906
+    },
+    "pin-hole": {
+      "matched": 343,
+      "total": 470,
+      "recall": 0.729787
+    },
+    "short": {
+      "matched": 416,
+      "total": 478,
+      "recall": 0.870293
+    },
+    "spur": {
+      "matched": 357,
+      "total": 483,
+      "recall": 0.73913
+    }
+  },
+  "latency_ms_per_image": 499.728,
+  "limitations": [
+    "Trained on DeepPCB trainval only (5 groups; validated on 2 disjoint groups without GT oracle crops); official test split was never used for training or tuning.",
+    "Candidate recall is bounded by the upstream classical peak-box proposal stage.",
+    "Official DeepPCB trainval and test splits share 7 of 11 board-design groups.",
+    "Trained weights (.pt) are not redistributed because they are derived from research-use DeepPCB data.",
+    "Not factory performance."
+  ],
+  "provenance": {
+    "git_commit": "4aeb278902871a1e2a84d7aeab072cf02300290e",
+    "git_dirty": true,
+    "created_utc": "2026-12-31T08:04:40Z",
+    "command": "/home/antigravity/f23040133/pcb-defect-inspector/src/pcb_defect_inspector/cli.py benchmark-deeppcb-cnn --root data/DeepPCB --model models/deeppcb-siamese-cnn.pt --split test --export-predictions /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/0059f0fd-c6c1-42ef-aadb-c0178bb9dec3/scratch/deeppcb_cnn_preds --output docs/results/deeppcb-siamese-cnn-test-full.json",
+    "python": "3.12.16",
+    "platform": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "packages": {
+      "pcb-defect-inspector": "0.10.0",
+      "numpy": "2.6.0",
+      "Pillow": "13.0.0",
+      "onnxruntime": "1.32.0"
+    },
+    "dataset": {
+      "name": "DeepPCB",
+      "licence": "research-use only"
+    },
+    "seed": 42,
+    "arguments": {
+      "root": "data/DeepPCB",
+      "model_path": "models/deeppcb-siamese-cnn.pt",
+      "split": "test",
+      "limit": null,
+      "keep_threshold": 0.9,
+      "refine_boxes": true,
+      "export_predictions_dir": "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/0059f0fd-c6c1-42ef-aadb-c0178bb9dec3/scratch/deeppcb_cnn_preds"
+    }
+  }
+}
