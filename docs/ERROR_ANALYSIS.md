@@ -2,12 +2,14 @@
 
 This analysis uses the existing result JSONs in `docs/results/` only; no new
 benchmark run was performed for this document. All figures are the official
-500-image DeepPCB test split, class-agnostic boxes at IoU 0.33 unless stated.
-This is not factory performance or official class-aware mAP.
+500-image DeepPCB test split, **class-agnostic box F1 / recall at IoU 0.33**
+unless stated. This is not factory performance or official class-aware mAP
+(for context, the DeepPCB authors report 98.6% mAP / 98.2% class-aware F-score
+at IoU 0.33 with supervised detectors).
 
 ## Per-class recall: where defects are missed
 
-| Class | Classical | + Classifier | DINO PatchCore | Classifier misses |
+| Class | Classical (template) | + Classifier (template + labelled) | DINOv2 template diff (template) | Classifier misses |
 |---|---:|---:|---:|---:|
 | copper | 0.892 | 0.888 | 0.894 | 52 / 464 |
 | short | 0.900 | 0.868 | 0.542 | 63 / 478 |
@@ -24,22 +26,23 @@ short are nearly saturated.
 
 1. **The classifier trades a little recall for a lot of precision.**
    False positives fell 2,654 → 362 and precision rose 0.489 → 0.872, while
-   recall fell 0.807 → 0.786. Every class lost some recall after filtering,
-   most in mousebite (−0.041) and short (−0.031). The filter rejects some
-   true small defects whose crop features look like background.
+   recall fell 0.807 → 0.786 (class-agnostic box F1 0.609 → 0.827 at IoU 0.33).
+   Every class lost some recall after filtering, most in mousebite (−0.041)
+   and short (−0.031). The filter rejects some true small defects whose crop
+   features look like background.
 2. **Small, low-contrast defects are the bottleneck.** Mousebite and
    pin-hole are small edge/hole defects; in binarised DeepPCB imagery their
    difference signal is a few pixels, close to trace-edge alignment noise.
    The fixed 48-pixel candidate box also dilutes their crop features.
-3. **Localisation, not detection, limits IoU 0.50.** F1 drops from 0.827
-   (IoU 0.33) to 0.475 (IoU 0.50). Fixed-size peak boxes rarely match the
-   true defect extent, so tighter box regression would gain more than a
-   better classifier at strict IoU.
-4. **DINO features fail differently.** DINO PatchCore is best on copper
-   (0.894) and spur (0.754) but worst on short (0.542) and open (0.637):
-   thin trace interruptions vanish at 224x224 tile resolution, while larger
-   texture changes survive. This complementarity suggests an ensemble or a
-   DINO-feature classifier rather than either method alone.
+3. **Localisation, not detection, limits IoU 0.50.** Class-agnostic box F1
+   drops from 0.827 (IoU 0.33) to 0.475 (IoU 0.50). Fixed-size peak boxes
+   rarely match the true defect extent, so tighter box regression would gain
+   more than a better classifier at strict IoU.
+4. **DINO features fail differently.** DINOv2 template feature difference is
+   best on copper (0.894) and spur (0.754) but worst on short (0.542) and
+   open (0.637): thin trace interruptions vanish at 224x224 tile resolution,
+   while larger texture changes survive. This complementarity suggests an
+   ensemble or a DINO-feature classifier rather than either method alone.
 5. **Validation crop accuracy (0.845) overstates box quality.** Matched-box
    class accuracy on test is 0.857, but 672 defects never survive candidate
    generation + filtering, so candidate recall is the ceiling.

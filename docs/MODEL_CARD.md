@@ -31,7 +31,7 @@ The software-complete release is evaluated on deterministic synthetic PCB images
 
 ## Evaluation
 
-See [BENCHMARK_REPORT.md](BENCHMARK_REPORT.md) for protocol, metrics, robustness, latency, and limitations. Headline synthetic image AUROC values must always be reported with the synthetic same-product protocol.
+See [BENCHMARK_REPORT.md](BENCHMARK_REPORT.md) for protocol, metrics, robustness, latency, and limitations. Synthetic image AUROC values (1.000) are pipeline sanity checks under a controlled same-product protocol, not indicators of real-world difficulty.
 
 ## Limitations and risks
 
@@ -45,6 +45,9 @@ See [BENCHMARK_REPORT.md](BENCHMARK_REPORT.md) for protocol, metrics, robustness
 
 Myan Uddin.
 
-## DINOv2 PatchCore baseline
+## DINOv2 baselines
 
-Frozen DINOv2 ViT-S/14 quantized ONNX features, 2x2 tiling, per-board template memory bank. DeepPCB official test: precision 0.630, recall 0.693, F1 0.660 at IoU 0.33. Weights are Apache-2.0 and downloaded separately; they are not bundled with this repository.
+- **DINOv2 template feature difference** (DeepPCB): frozen DINOv2 ViT-S/14 quantized ONNX features, 2x2 tiling, nearest-patch cosine distance against each board's aligned template (supervision: template). DeepPCB official test: precision 0.630, recall 0.693, class-agnostic box F1 0.660 at IoU 0.33.
+- **DINOv2 kNN patch memory** (VisA): frozen DINOv2 ViT-S/14 quantized ONNX features, 2x2 tiling, seeded random subsample of 4,096 normal patch tokens per category (supervision: none / normal-only). See [VISA_BENCHMARK.md](VISA_BENCHMARK.md).
+
+Weights are Apache-2.0 and downloaded separately; they are not bundled with this repository.

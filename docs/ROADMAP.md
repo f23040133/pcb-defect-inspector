@@ -31,7 +31,7 @@
 - [x] Real-dataset validator with consent and board-leakage checks
 - [x] DeepPCB loader and benchmark protocol
 - [x] DeepPCB defect classifier false-positive filter
-- [x] DINOv2 PatchCore foundation-feature baseline
+- [x] DINOv2 template feature difference (DeepPCB) and kNN patch memory (VisA) baselines
 - [x] VisA PCB loader and benchmark protocol
 - [x] VisA PCB benchmark run
 - [x] DeepPCB error analysis (docs/ERROR_ANALYSIS.md)
@@ -47,7 +47,7 @@
 - [x] CPU latency benchmark
 - [x] Live conveyor / digital-twin simulation
 - [x] Model card, dataset card, and deployment documentation
-- [x] ESP32-CAM firmware package
+- [x] ESP32-CAM firmware draft (untested on hardware)
 
 ## Remaining physical validation — v1.0.0
 

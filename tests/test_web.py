@@ -65,6 +65,11 @@ class BenchmarkPanelTests(unittest.TestCase):
         self.assertEqual(len(payload["benchmark_results"]), 4)
         best = payload["benchmark_results"][1]
         self.assertEqual(best["f1_iou_0.33"], 0.827)
+        self.assertEqual(best["supervision"], "template + labelled")
+        visa = payload["benchmark_results"][2]
+        self.assertEqual(visa["method"], "DINOv2 kNN patch memory (normal-only)")
+        self.assertEqual(visa["image_auroc_mean"], 0.872)
+        self.assertEqual(visa["aupro_mean"], 0.814)
         for box in payload["boxes"]:
             self.assertEqual(box["label"], "anomaly")
             self.assertIn("confidence", box)
@@ -73,3 +78,5 @@ class BenchmarkPanelTests(unittest.TestCase):
         page = render_web_inspector("0.10.0")
         self.assertIn("Model comparison", page)
         self.assertIn("0.827", page)
+        self.assertIn("0.814", page)
+        self.assertNotIn("DINOv2 PatchCore", page)

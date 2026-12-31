@@ -13,3 +13,6 @@ firmware/**/config.h
 *.onnx
 models/
 data/exported/
+
+# Local benchmark datasets (never commit: DeepPCB is research-use only)
+/data/

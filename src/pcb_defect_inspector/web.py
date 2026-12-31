@@ -28,29 +28,33 @@ SUPPORTED_FORMATS = {"JPEG", "PNG", "WEBP", "BMP"}
 BENCHMARK_RESULTS: list[dict[str, Any]] = [
     {
         "method": "Classical reference difference",
-        "dataset": "DeepPCB official test (500 images)",
+        "supervision": "template",
+        "dataset": "DeepPCB official test (500 images, class-agnostic box F1 @ IoU 0.33)",
         "precision": 0.489,
         "recall": 0.807,
         "f1_iou_0.33": 0.609,
     },
     {
         "method": "Reference + defect classifier (best)",
-        "dataset": "DeepPCB official test (500 images)",
+        "supervision": "template + labelled",
+        "dataset": "DeepPCB official test (500 images, class-agnostic box F1 @ IoU 0.33)",
         "precision": 0.872,
         "recall": 0.786,
         "f1_iou_0.33": 0.827,
         "matched_class_accuracy": 0.857,
     },
     {
-        "method": "DINOv2 PatchCore (normal-only)",
-        "dataset": "VisA PCB1-PCB4 official test",
-        "image_auroc_mean": 0.877,
-        "pixel_auroc_mean": 0.940,
-        "aupro_mean": 0.716,
+        "method": "DINOv2 kNN patch memory (normal-only)",
+        "supervision": "none",
+        "dataset": "VisA PCB1-PCB4 official test (all train normals, 3 seeds)",
+        "image_auroc_mean": 0.872,
+        "pixel_auroc_mean": 0.965,
+        "aupro_mean": 0.814,
     },
     {
-        "method": "DINOv2 PatchCore (template memory)",
-        "dataset": "DeepPCB official test (500 images)",
+        "method": "DINOv2 template feature difference",
+        "supervision": "template",
+        "dataset": "DeepPCB official test (500 images, class-agnostic box F1 @ IoU 0.33)",
         "precision": 0.630,
         "recall": 0.693,
         "f1_iou_0.33": 0.660,
@@ -299,16 +303,16 @@ footer{{color:var(--muted);margin-top:28px}} a{{color:var(--accent)}}
 
 <section class="card">
   <p class="eyebrow">Benchmark evidence</p>
-  <h2>Model comparison (DeepPCB official test)</h2>
+  <h2>Model comparison (DeepPCB official test &amp; VisA PCB)</h2>
   <div class="metrics">
-    <div class="metric"><span class="muted">Classical reference F1</span><b>0.609</b></div>
-    <div class="metric"><span class="muted">Reference + classifier F1 (best)</span><b>0.827</b></div>
-    <div class="metric"><span class="muted">DINOv2 PatchCore F1</span><b>0.660</b></div>
+    <div class="metric"><span class="muted">Classical reference F1 (template)</span><b>0.609</b></div>
+    <div class="metric"><span class="muted">Reference + classifier F1 (template + labelled)</span><b>0.827</b></div>
+    <div class="metric"><span class="muted">DINOv2 template feature diff F1 (template)</span><b>0.660</b></div>
     <div class="metric"><span class="muted">Classifier class accuracy</span><b>85.7%</b></div>
-    <div class="metric"><span class="muted">VisA PCB image AUROC (mean)</span><b>0.877</b></div>
-    <div class="metric"><span class="muted">VisA PCB AUPRO (mean)</span><b>0.716</b></div>
+    <div class="metric"><span class="muted">VisA DINOv2 kNN image AUROC (normal-only)</span><b>0.872</b></div>
+    <div class="metric"><span class="muted">VisA DINOv2 kNN AUPRO @0.3 (normal-only)</span><b>0.814</b></div>
   </div>
-  <p class="muted">Class-agnostic box F1 at IoU 0.33 on 500 official test images. The web demo runs the classical reference method; trained classifier weights are not redistributed, so defect-type prediction is available through the benchmark CLI after training on DeepPCB trainval. These are benchmark results, not factory performance.</p>
+  <p class="muted">DeepPCB numbers are class-agnostic box F1 at IoU 0.33 on 500 official test images (for context, the DeepPCB authors report 98.6% mAP / 98.2% class-aware F-score with supervised detectors). The web demo runs the classical reference method with generic &ldquo;anomaly&rdquo; boxes; trained classifier weights are not redistributed. VisA numbers are 3-seed means over all official training normals and all test images (including normal all-zero masks). These are research benchmarks, not factory performance.</p>
 </section>
 
 <footer>

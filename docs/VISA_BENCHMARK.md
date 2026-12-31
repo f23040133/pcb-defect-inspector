@@ -7,56 +7,75 @@ VisA (Visual Anomaly) by Amazon Science, released under **CC BY 4.0**
 Detection and Segmentation*, ECCV 2022). Official source:
 https://github.com/amazon-science/spot-diff
 
-The four PCB categories (pcb1–pcb4) each contain about 1,000 normal and
-100 anomalous images with pixel-level defect masks. Unlike DeepPCB, there
-is no aligned template image, so this benchmark tests normal-only anomaly
-detection rather than reference differencing.
+The four PCB categories (`pcb1`–`pcb4`) each contain about 900 normal training
+images and 200–201 official test images (100–101 normal + 100 anomalous with
+pixel-level defect masks). Unlike DeepPCB, there is no aligned template image,
+so this benchmark tests **normal-only (unsupervised)** anomaly detection rather
+than reference differencing.
 
 The dataset is not bundled with this repository. Download it from the
 official source and point the tools at the local copy:
 
 ```bash
-pcb-inspector inspect-visa --root data/VisA_pytorch/1cls
+pcb-inspector inspect-visa --root data/VisA
 ```
 
-Both the original Amazon layout (`pcb1/Data/Images/Normal|Anomaly`) and
-the reorganised one-class layout (`pcb1/train/good`, `pcb1/test/good|bad`,
-`pcb1/ground_truth/bad`) are supported by the loader.
+Both the original Amazon layout (`pcb1/Data/Images/Normal|Anomaly` with
+`split_csv/1cls.csv`) and the reorganised one-class layout (`pcb1/train/good`,
+`pcb1/test/good|bad`, `pcb1/ground_truth/bad`) are supported by the loader.
+Original-layout splits are keyed by root-relative path from `split_csv/1cls.csv`
+and fail loudly if any on-disk image is unmapped or any anomaly mask is missing.
 
-## Planned protocol
+## Protocol
 
-- One-class setup per PCB category: train on normal images only.
-- Methods: PatchCore-lite, PaDiM, prototype residual, DINOv2 PatchCore.
-- Metrics: image AUROC/AP, pixel AUROC, AUPRO, best pixel F1 (diagnostic),
-  latency per image.
-- Report per-category and mean results; never tune thresholds on the test
-  split and call it unbiased.
+- **Method:** DINOv2 kNN patch memory (frozen quantized DINOv2 ViT-S/14 ONNX,
+  2x2 tiling, L2-normalised last-layer patch tokens, seeded random subsample of
+  4,096 normal tokens per category, cosine distance to nearest memory token,
+  top-16 patch mean for image score). This is a kNN patch-memory baseline, not
+  a faithful PatchCore reproduction (no greedy k-centre coreset and no
+  mid-level local neighbourhood aggregation).
+- **Supervision:** none (normal-only). Uses **all official training normals**
+  per category (`pcb1`: 904, `pcb2`: 901, `pcb3`: 905, `pcb4`: 904).
+- **Pixel metrics:** computed over **all official test images** (normal test
+  images contribute all-zero masks, so their false positives count). Heatmaps
+  are resized bilinearly and masks with `NEAREST` to 128x128 (not native mask
+  resolution).
+- **AUPRO:** MVTec AD convention up to max FPR 0.3, 256 quantile thresholds,
+  monotone PRO envelope, linear interpolation at FPR = 0.3.
+- **Seeds:** 3 seeds (`7, 11, 23`) over the random 4,096-token subsample;
+  reported as `mean ± std`.
+- **Diagnostic metric:** best pixel F1 selects its threshold on the evaluated
+  set and is reported as a diagnostic only.
 - Attribute VisA (CC BY 4.0) in every report that uses it.
 
-## Results (2026-12-31)
+## Results (2026-12-31, fixed protocol)
 
-Normal-only DINOv2 PatchCore: 100 normal training images per category
-(seeded random 4,096-token coreset), 2x2 tiling, official one-class test
-split (100 normal + 100 anomalous per category; pcb3/pcb4 have 101 test
-normals). Pixel metrics at 128x128; best pixel F1 is diagnostic.
+Dataset layout: `original Amazon layout + split_csv/1cls.csv`
+(SHA-256 `a48557e6...`). All official training normals and all official test
+images (`200`–`201` per category) included in both image and pixel metrics.
 
-| Category | Image AUROC | Image AP | Pixel AUROC | AUPRO | Best pixel F1 (diagnostic) |
-|---|---:|---:|---:|---:|---:|
-| pcb1 | 0.908 | 0.880 | 0.980 | 0.819 | 0.709 |
-| pcb2 | 0.750 | 0.706 | 0.893 | 0.615 | 0.228 |
-| pcb3 | 0.881 | 0.890 | 0.942 | 0.647 | 0.371 |
-| pcb4 | 0.970 | 0.960 | 0.945 | 0.782 | 0.346 |
-| **Mean** | **0.877** | **0.859** | **0.940** | **0.716** | **0.413** |
+| Category | Supervision | Train normals | Test (norm/anom) | Image AUROC | Image AP | Pixel AUROC | AUPRO (@0.3) | Best pixel F1 (diag.) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| pcb1 | none | 904 | 100 / 100 | 0.880 ± 0.011 | 0.856 ± 0.008 | 0.994 ± 0.001 | 0.902 ± 0.008 | 0.735 ± 0.015 |
+| pcb2 | none | 901 | 100 / 100 | 0.745 ± 0.017 | 0.707 ± 0.026 | 0.932 ± 0.001 | 0.770 ± 0.002 | 0.196 ± 0.018 |
+| pcb3 | none | 905 | 101 / 100 | 0.890 ± 0.005 | 0.901 ± 0.002 | 0.965 ± 0.001 | 0.738 ± 0.005 | 0.362 ± 0.007 |
+| pcb4 | none | 904 | 101 / 100 | 0.975 ± 0.006 | 0.973 ± 0.007 | 0.967 ± 0.001 | 0.845 ± 0.011 | 0.288 ± 0.002 |
+| **Mean** | **none** | **903.5** | **402 / 400** | **0.872 ± 0.006** | **0.859 ± 0.010** | **0.965 ± 0.001** | **0.814 ± 0.003** | **0.395 ± 0.006** |
 
-Latency about 700 ms/image in the development environment. pcb2 is the
-hardest category for this configuration. Full JSON:
-`docs/results/visa-benchmark.json`. Reproduce:
+Mean inference latency was ~334 ms/image on CPU in the development environment
+(2x2 tiles, quantized ONNX). `pcb2` remains the hardest category for this
+configuration. Full machine-readable JSON with per-seed results and provenance:
+[`docs/results/visa-benchmark.json`](results/visa-benchmark.json).
+
+### Reproduce
 
 ```bash
 pcb-inspector benchmark-visa --root data/VisA \
-  --model models/dinov2-small-quantized.onnx --train-limit 100 --tiles 2
+  --model models/dinov2-small-quantized.onnx \
+  --tiles 2 --seeds 7 11 23 \
+  --output docs/results/visa-benchmark.json
 ```
 
-Dataset counts verified locally: pcb1 1,004 normal/100 anomaly, pcb2
-1,001/100, pcb3 1,006/100, pcb4 1,005/100, all anomalies with masks.
-VisA is CC BY 4.0 (Amazon Science); attribute it in any reuse.
+For long CPU runs, pass `--checkpoint-dir <dir>` to save and resume completed
+categories automatically. VisA is CC BY 4.0 (Amazon Science); attribute it in
+any reuse.

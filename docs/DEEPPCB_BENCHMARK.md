@@ -37,20 +37,24 @@ the result as unbiased.
 - Mean box-mask pixel precision/recall/F1/IoU
 - Mean latency per image
 
-IoU 0.33 follows the DeepPCB benchmark convention. The current detector does
-not classify defect type, so these results are not official class-aware mAP.
+IoU 0.33 follows the DeepPCB benchmark convention. Because the box metrics
+below are **class-agnostic box F1 at IoU 0.33**, they are not directly
+comparable to official class-aware mAP. For context, the DeepPCB authors report
+**98.6% mAP and 98.2% class-aware F-score** at IoU 0.33 with supervised
+detectors ([tangsanli5201/DeepPCB](https://github.com/tangsanli5201/DeepPCB)).
 
 ## Results — 2026-12-30
 
 Method: phase-correlation alignment, reference-difference heatmap, and
-local-mean-ranked peak boxes. Peak parameters (threshold 0.95, 48-pixel box,
-48-pixel suppression radius, maximum 20 boxes) were selected using the first
-200 trainval images, then frozen for the official test split.
+local-mean-ranked peak boxes (supervision: **template**). Peak parameters
+(threshold 0.95, 48-pixel box, 48-pixel suppression radius, maximum 20 boxes)
+were selected using the first 200 trainval images, then frozen for the official
+test split.
 
-| Split | Images | GT boxes | Precision | Recall | F1 |
-|---|---:|---:|---:|---:|---:|
-| Trainval calibration subset | 200 | 1,535 | 0.570 | 0.893 | 0.696 |
-| Official test | 500 | 3,140 | 0.489 | 0.807 | 0.609 |
+| Split | Supervision | Images | GT boxes | Precision | Recall | Class-agnostic box F1 @ IoU 0.33 |
+|---|---|---:|---:|---:|---:|---:|
+| Trainval calibration subset | template | 200 | 1,535 | 0.570 | 0.893 | 0.696 |
+| Official test | template | 500 | 3,140 | 0.489 | 0.807 | 0.609 |
 
 Box metrics above use class-agnostic matching at IoU 0.33. On the full test
 split, IoU 0.50 precision/recall/F1 were 0.278/0.459/0.346, image detection
@@ -85,16 +89,17 @@ A NumPy-only multinomial logistic classifier was trained on aligned candidate cr
 - Validation candidates: 3,387
 - Validation crop accuracy: 0.845
 - Selected keep threshold: 0.70 defect probability, chosen on validation
-- Validation box F1 at IoU 0.33: 0.673 before filtering, 0.859 after filtering
+- Validation class-agnostic box F1 at IoU 0.33: 0.673 before filtering, 0.859 after filtering
 
-Frozen official test result:
+Frozen official test result (**class-agnostic box F1 at IoU 0.33**; DeepPCB authors' supervised detectors reach 98.6% mAP / 98.2% class-aware F-score at IoU 0.33):
 
-| Method | Precision | Recall | F1 |
-|---|---:|---:|---:|
-| Reference peak boxes | 0.489 | 0.807 | 0.609 |
-| Reference + classifier filter | **0.872** | 0.786 | **0.827** |
+| Method | Supervision | Precision | Recall | Class-agnostic box F1 @ IoU 0.33 |
+|---|---|---:|---:|---:|
+| Reference peak boxes | template | 0.489 | 0.807 | 0.609 |
+| DINOv2 template feature difference | template | 0.630 | 0.693 | 0.660 |
+| Reference + classifier filter | template + labelled | **0.872** | 0.786 | **0.827** |
 
-False-positive boxes fell from 2,654 to 362. Matched-box defect-class accuracy was 0.857. At IoU 0.50, F1 improved from 0.346 to 0.475. Latency was 306 ms/image in the development environment.
+False-positive boxes fell from 2,654 to 362. Matched-box defect-class accuracy was 0.857. At IoU 0.50, class-agnostic box F1 improved from 0.346 to 0.475. Latency was 306 ms/image in the development environment.
 
 Train and evaluate:
 
