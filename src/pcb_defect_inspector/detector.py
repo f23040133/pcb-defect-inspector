@@ -8,7 +8,6 @@ prototype-based deep-learning methods.
 
 from __future__ import annotations
 
-from collections import deque
 from dataclasses import dataclass
 
 import numpy as np
@@ -74,53 +73,155 @@ def connected_boxes(
     heatmap: np.ndarray,
     min_area: int = 40,
     max_boxes: int = 12,
+    max_components: int = 2000,
+    max_foreground_pixels: int = 1_000_000,
 ) -> list[dict[str, int | float]]:
-    """Extract bounding boxes from a binary anomaly map."""
+    """Extract bounding boxes from a binary anomaly map.
 
-    visited = np.zeros(binary.shape, dtype=bool)
-    boxes: list[dict[str, int | float]] = []
-    height, width = binary.shape
+    Uses ``scipy.ndimage.label`` when available for fast C-level 4-connected
+    labelling, with a NumPy run-length / union-find fallback so large images
+    never stall in a per-pixel Python BFS loop. Caps extreme foreground counts
+    (e.g. completely mismatched images) to keep API latency bounded.
+    """
 
-    for start_y, start_x in zip(*np.where(binary & ~visited), strict=False):
-        if visited[start_y, start_x]:
-            continue
-        queue: deque[tuple[int, int]] = deque([(int(start_y), int(start_x))])
-        visited[start_y, start_x] = True
-        min_x = max_x = int(start_x)
-        min_y = max_y = int(start_y)
-        area = 0
-        peak = 0.0
+    mask = np.asarray(binary, dtype=bool)
+    heat = np.asarray(heatmap, dtype=np.float32)
+    fg_count = int(np.count_nonzero(mask))
+    if fg_count < min_area:
+        return []
+    if fg_count > max_foreground_pixels:
+        ys, xs = np.where(mask)
+        return [
+            {
+                "x_min": int(xs.min()),
+                "y_min": int(ys.min()),
+                "x_max": int(xs.max()),
+                "y_max": int(ys.max()),
+                "area": fg_count,
+                "peak_score": round(float(heat[mask].max()), 6),
+            }
+        ]
 
-        while queue:
-            y, x = queue.popleft()
-            area += 1
-            peak = max(peak, float(heatmap[y, x]))
-            min_x, max_x = min(min_x, x), max(max_x, x)
-            min_y, max_y = min(min_y, y), max(max_y, y)
-            for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
-                if (
-                    0 <= ny < height
-                    and 0 <= nx < width
-                    and binary[ny, nx]
-                    and not visited[ny, nx]
-                ):
-                    visited[ny, nx] = True
-                    queue.append((ny, nx))
+    labels, num_features = _label_4connected(mask)
+    if num_features == 0:
+        return []
 
-        if area >= min_area:
-            boxes.append(
-                {
-                    "x_min": min_x,
-                    "y_min": min_y,
-                    "x_max": max_x,
-                    "y_max": max_y,
-                    "area": area,
-                    "peak_score": round(peak, 6),
-                }
-            )
+    flat_labels = labels.ravel()
+    counts = np.bincount(flat_labels, minlength=num_features + 1)
+    keep_ids = np.flatnonzero(counts[1:] >= min_area) + 1
+    if keep_ids.size == 0:
+        return []
+    if keep_ids.size > max_components:
+        # Keep the largest components up to max_components.
+        top_idx = np.argpartition(counts[keep_ids], -max_components)[-max_components:]
+        keep_ids = keep_ids[top_idx]
 
+    # Compute bounding boxes and peak scores in a single pass over foreground pixels.
+    ys, xs = np.nonzero(labels)
+    lbls = labels[ys, xs]
+    vals = heat[ys, xs]
+
+    keep_mask = np.zeros(num_features + 1, dtype=bool)
+    keep_mask[keep_ids] = True
+    sel = keep_mask[lbls]
+    ys, xs, lbls, vals = ys[sel], xs[sel], lbls[sel], vals[sel]
+
+    # Remap kept label IDs to 0..K-1 for fast np.minimum.at / np.maximum.at.
+    remap = np.full(num_features + 1, -1, dtype=np.int32)
+    remap[keep_ids] = np.arange(keep_ids.size, dtype=np.int32)
+    idx = remap[lbls]
+
+    k = keep_ids.size
+    height, width = mask.shape
+    min_x = np.full(k, width, dtype=np.int32)
+    max_x = np.full(k, -1, dtype=np.int32)
+    min_y = np.full(k, height, dtype=np.int32)
+    max_y = np.full(k, -1, dtype=np.int32)
+    peaks = np.full(k, -np.inf, dtype=np.float32)
+
+    np.minimum.at(min_x, idx, xs)
+    np.maximum.at(max_x, idx, xs)
+    np.minimum.at(min_y, idx, ys)
+    np.maximum.at(max_y, idx, ys)
+    np.maximum.at(peaks, idx, vals)
+    areas = counts[keep_ids]
+
+    boxes: list[dict[str, int | float]] = [
+        {
+            "x_min": int(min_x[i]),
+            "y_min": int(min_y[i]),
+            "x_max": int(max_x[i]),
+            "y_max": int(max_y[i]),
+            "area": int(areas[i]),
+            "peak_score": round(float(peaks[i]), 6),
+        }
+        for i in range(k)
+    ]
     boxes.sort(key=lambda box: float(box["peak_score"]), reverse=True)
     return boxes[:max_boxes]
+
+
+def _label_4connected(mask: np.ndarray) -> tuple[np.ndarray, int]:
+    """4-connected component labelling using scipy if available, else row-run union-find."""
+
+    try:
+        from scipy.ndimage import label as scipy_label  # type: ignore[import-untyped]
+
+        structure = np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]], dtype=np.int32)
+        labelled, count = scipy_label(mask, structure=structure)
+        return np.asarray(labelled, dtype=np.int32), int(count)
+    except ImportError:
+        pass
+
+    height, width = mask.shape
+    labels = np.zeros((height, width), dtype=np.int32)
+    parent: list[int] = [0]
+
+    def find(node: int) -> int:
+        while parent[node] != node:
+            parent[node] = parent[parent[node]]
+            node = parent[node]
+        return node
+
+    def union(a: int, b: int) -> None:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            if ra < rb:
+                parent[rb] = ra
+            else:
+                parent[ra] = rb
+
+    for y in range(height):
+        row = mask[y]
+        if not row.any():
+            continue
+        padded = np.concatenate(([False], row, [False]))
+        diff = np.diff(padded.astype(np.int8))
+        starts = np.flatnonzero(diff == 1)
+        ends = np.flatnonzero(diff == -1)
+        prev_row = labels[y - 1] if y > 0 else None
+        for s, e in zip(starts, ends, strict=True):
+            lbl = len(parent)
+            parent.append(lbl)
+            labels[y, s:e] = lbl
+            if prev_row is not None:
+                above = prev_row[s:e]
+                nz = above[above > 0]
+                if nz.size:
+                    for neighbor in np.unique(nz):
+                        union(lbl, int(neighbor))
+
+    if len(parent) == 1:
+        return labels, 0
+    mapping = np.zeros(len(parent), dtype=np.int32)
+    next_id = 0
+    for i in range(1, len(parent)):
+        root = find(i)
+        if mapping[root] == 0:
+            next_id += 1
+            mapping[root] = next_id
+        mapping[i] = mapping[root]
+    return mapping[labels], next_id
 
 
 def topk_score(heatmap: np.ndarray, k: int = 256) -> float:
