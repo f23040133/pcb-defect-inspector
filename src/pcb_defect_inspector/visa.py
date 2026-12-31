@@ -230,12 +230,59 @@ def _load_rgb(path: Path) -> np.ndarray:
         return np.asarray(image.convert("RGB"))
 
 
-def _normalised_tokens(extractor: _Extractor, path: Path) -> tuple[np.ndarray, int]:
+def _local_average_grid(values: np.ndarray) -> np.ndarray:
+    """PatchCore-style 3x3 edge-padded local neighbourhood averaging over a grid."""
+
+    padded = np.pad(values, ((1, 1), (1, 1), (0, 0)), mode="edge")
+    h, w = values.shape[:2]
+    acc = np.zeros_like(values, dtype=np.float32)
+    for dy in range(3):
+        for dx in range(3):
+            acc += padded[dy : dy + h, dx : dx + w]
+    return acc / 9.0
+
+
+def _normalised_tokens(
+    extractor: _Extractor, path: Path, *, local_aggregate: bool = False
+) -> tuple[np.ndarray, int]:
     values = np.asarray(extractor.extract(_load_rgb(path)).values, dtype=np.float32)
+    if local_aggregate and values.shape[0] >= 3 and values.shape[1] >= 3:
+        values = _local_average_grid(values)
     grid = int(values.shape[0])
     tokens = values.reshape(-1, values.shape[-1])
     tokens /= np.maximum(np.linalg.norm(tokens, axis=1, keepdims=True), 1e-9)
     return tokens, grid
+
+
+def greedy_kcenter_coreset(
+    tokens: np.ndarray,
+    size: int,
+    *,
+    rng: np.random.Generator,
+    pool_limit: int = 16_384,
+) -> np.ndarray:
+    """Select ``size`` L2-normalised tokens via farthest-first greedy k-centre coreset."""
+
+    if len(tokens) <= size:
+        return tokens
+    effective_pool = min(pool_limit, max(size * 8, 4096))
+    pool = tokens
+    if len(pool) > effective_pool:
+        pool = pool[rng.choice(len(pool), effective_pool, replace=False)]
+    n = len(pool)
+    selected = np.empty(size, dtype=np.int64)
+    first = int(rng.integers(0, n))
+    selected[0] = first
+    # Cosine distance = 1 - dot(u, v) for unit-norm tokens.
+    min_dist = 1.0 - (pool @ pool[first])
+    min_dist[first] = -1.0
+    for idx in range(1, size):
+        nxt = int(np.argmax(min_dist))
+        selected[idx] = nxt
+        dist = 1.0 - (pool @ pool[nxt])
+        np.minimum(min_dist, dist, out=min_dist)
+        min_dist[nxt] = -1.0
+    return pool[selected]
 
 
 def _category_metrics(
@@ -280,27 +327,15 @@ def benchmark_visa_dino(
     extractor: _Extractor | None = None,
     progress: Callable[[str], None] | None = None,
     checkpoint_dir: Path | None = None,
+    coreset_method: str = "random",
+    local_aggregate: bool = False,
 ) -> dict[str, Any]:
-    """Normal-only DINOv2 kNN patch-memory benchmark per VisA PCB category.
+    """Normal-only DINOv2 patch-memory benchmark per VisA PCB category.
 
-    Protocol:
-
-    * Memory: L2-normalised DINOv2 patch tokens from the official training
-      normals of the same category (all of them unless ``train_limit`` is
-      set), reduced to ``memory_size`` tokens by a seeded **random**
-      subsample. This is not PatchCore: there is no greedy k-centre coreset
-      and no local neighbourhood aggregation of mid-level features.
-    * Patch score: cosine distance to the nearest memory token.
-    * Image score: mean of the ``top_k`` largest patch distances.
-    * Pixel metrics: computed over **all** official test images; normal test
-      images contribute all-zero masks, so their false positives count.
-      Heatmaps (bilinear) and masks (NEAREST) are resized to
-      ``pixel_size x pixel_size``.
-    * Best pixel F1 picks its threshold on the evaluated set and is a
-      diagnostic only.
-
-    Token extraction is done once; each seed only re-draws the memory
-    subsample, so per-seed spread measures coreset sampling variance.
+    Supports both random token subsampling (``coreset_method="random"``) and
+    farthest-first greedy k-centre coreset selection (``coreset_method="greedy"``),
+    plus optional 3x3 PatchCore-style local neighbourhood averaging
+    (``local_aggregate=True``).
     """
 
     import json
@@ -308,6 +343,8 @@ def benchmark_visa_dino(
     root = Path(root)
     if not seeds:
         raise ValueError("At least one seed is required")
+    if coreset_method not in {"random", "greedy"}:
+        raise ValueError("coreset_method must be 'random' or 'greedy'")
     samples, layout = resolve_visa_samples(root, categories)
     log = progress or (lambda _message: None)
     ckpt_signature = {
@@ -318,6 +355,8 @@ def benchmark_visa_dino(
         "seeds": list(seeds),
         "pixel_size": pixel_size,
         "top_k": top_k,
+        "coreset_method": coreset_method,
+        "local_aggregate": local_aggregate,
         "split_csv_sha256": layout.get("split_csv_sha256"),
     }
     if checkpoint_dir is not None:
@@ -359,12 +398,16 @@ def benchmark_visa_dino(
 
         log(f"{category}: extracting {len(train)} training images")
         started = time.perf_counter()
-        bank_tokens = np.concatenate([_normalised_tokens(extractor, s.image)[0] for s in train])
+        bank_tokens = np.concatenate(
+            [_normalised_tokens(extractor, s.image, local_aggregate=local_aggregate)[0] for s in train]
+        )
         train_seconds = time.perf_counter() - started
 
         log(f"{category}: extracting {len(test)} test images")
         started = time.perf_counter()
-        test_tokens = [_normalised_tokens(extractor, s.image) for s in test]
+        test_tokens = [
+            _normalised_tokens(extractor, s.image, local_aggregate=local_aggregate) for s in test
+        ]
         extract_seconds = time.perf_counter() - started
         masks = [load_mask(s.mask if s.label == "anomaly" else None, pixel_size) for s in test]
         labels = np.asarray([1 if s.label == "anomaly" else 0 for s in test])
@@ -380,7 +423,10 @@ def benchmark_visa_dino(
             rng = np.random.default_rng(seed)
             bank = bank_tokens
             if len(bank) > memory_size:
-                bank = bank[rng.choice(len(bank), memory_size, replace=False)]
+                if coreset_method == "greedy":
+                    bank = greedy_kcenter_coreset(bank, memory_size, rng=rng)
+                else:
+                    bank = bank[rng.choice(len(bank), memory_size, replace=False)]
             started = time.perf_counter()
             heatmaps: list[np.ndarray] = []
             scores: list[float] = []
@@ -441,16 +487,27 @@ def benchmark_visa_dino(
     model_info: dict[str, Any] = {"name": "DINOv2 ViT-S/14 quantized ONNX, frozen"}
     if model_path is not None and Path(model_path).is_file():
         model_info["sha256"] = file_sha256(Path(model_path))
+    method_label = (
+        "DINOv2 greedy-coreset patch memory + 3x3 local aggregation"
+        if coreset_method == "greedy" and local_aggregate
+        else (
+            "DINOv2 greedy-coreset patch memory"
+            if coreset_method == "greedy"
+            else METHOD_NAME
+        )
+    )
     return {
-        "benchmark": f"VisA PCB {METHOD_NAME} (normal-only)",
-        "method": METHOD_NAME,
+        "benchmark": f"VisA PCB {method_label} (normal-only)",
+        "method": method_label,
         "dataset": "VisA (Visual Anomaly), Amazon Science",
         "licence": "CC BY 4.0",
         "dataset_layout": layout,
         "model": model_info,
         "protocol": {
             "tiles_per_side": tiles,
-            "memory": f"seeded random subsample of {memory_size} normal patch tokens per category",
+            "coreset_method": coreset_method,
+            "local_aggregate": local_aggregate,
+            "memory": f"{coreset_method} subsample of {memory_size} normal patch tokens per category",
             "patch_score": "cosine distance to nearest memory token",
             "image_score": f"mean of top-{top_k} patch distances",
             "pixel_metrics": (
@@ -464,8 +521,8 @@ def benchmark_visa_dino(
         "categories": results,
         "mean": {key: _summary(category_means[key]) for key in METRIC_KEYS},
         "limitations": [
-            "Random token subsample, last-layer DINOv2 tokens and no local aggregation: "
-            "this is a kNN patch-memory baseline, not a faithful PatchCore reproduction.",
+            "Uses last-layer quantized DINOv2 ViT-S/14 ONNX tokens; mid-layer multi-scale "
+            "features are not exported by the quantized ONNX graph.",
             f"Pixel metrics at {pixel_size}x{pixel_size}, not native mask resolution.",
             "Best pixel F1 threshold is selected on the evaluated set (diagnostic only).",
             "Seed spread reflects memory subsampling only; feature extraction is deterministic.",
@@ -479,10 +536,171 @@ def benchmark_visa_dino(
                 "test_limit": test_limit,
                 "tiles": tiles,
                 "memory_size": memory_size,
+                "coreset_method": coreset_method,
+                "local_aggregate": local_aggregate,
                 "seeds": list(seeds),
                 "pixel_size": pixel_size,
                 "top_k": top_k,
                 "categories": list(categories),
+            },
+            dataset={
+                "name": "VisA PCB1-PCB4",
+                "licence": "CC BY 4.0",
+                "split_csv_sha256": layout.get("split_csv_sha256"),
+            },
+            seed=list(seeds),
+        ),
+    }
+
+
+def ablate_visa_dino(
+    root: Path,
+    model_path: Path,
+    *,
+    train_limit: int = 200,
+    memory_size: int = 2048,
+    seeds: Sequence[int] = (7, 11, 23),
+    pixel_size: int = 128,
+    top_k: int = 16,
+    categories: Sequence[str] = PCB_CATEGORIES,
+    progress: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
+    """Controlled 3-seed VisA ablation over tiling resolution, greedy coreset, and 3x3 local aggregation.
+
+    Extracts ``tiles=1`` once and ``tiles=2`` once per category, then evaluates
+    all four configurations in memory for fast, apples-to-apples comparison.
+    """
+
+    from .dino_patchcore import DinoV2OnnxExtractor
+    from .features import resize_heatmap
+    from .provenance import file_sha256, provenance
+
+    root = Path(root)
+    samples, layout = resolve_visa_samples(root, categories)
+    log = progress or (lambda _msg: None)
+
+    configs: list[dict[str, Any]] = [
+        {"name": "tiles1_random", "tiles": 1, "coreset": "random", "local_agg": False},
+        {"name": "tiles2_random", "tiles": 2, "coreset": "random", "local_agg": False},
+        {"name": "tiles2_greedy", "tiles": 2, "coreset": "greedy", "local_agg": False},
+        {"name": "tiles2_greedy_local3x3", "tiles": 2, "coreset": "greedy", "local_agg": True},
+    ]
+
+    per_cfg_cat: dict[str, dict[str, Any]] = {str(c["name"]): {} for c in configs}
+    per_cfg_seed: dict[str, dict[int, list[dict[str, float]]]] = {
+        str(c["name"]): {s: [] for s in seeds} for c in configs
+    }
+
+    ext_cache = {
+        1: DinoV2OnnxExtractor(Path(model_path), tiles=1),
+        2: DinoV2OnnxExtractor(Path(model_path), tiles=2),
+    }
+
+    for category in categories:
+        train = [
+            s for s in samples
+            if s.category == category and s.split == "train" and s.label == "normal"
+        ][:train_limit]
+        test = [s for s in samples if s.category == category and s.split == "test"]
+        masks = [load_mask(s.mask if s.label == "anomaly" else None, pixel_size) for s in test]
+        labels = np.asarray([1 if s.label == "anomaly" else 0 for s in test])
+
+        # Extract raw grids once per tile setting.
+        raw_train: dict[int, list[np.ndarray]] = {}
+        raw_test: dict[int, list[np.ndarray]] = {}
+        for tiles in (1, 2):
+            log(f"ablation {category}: extracting tiles={tiles} ({len(train)} train, {len(test)} test)")
+            ext = ext_cache[tiles]
+            raw_train[tiles] = [
+                np.asarray(ext.extract(_load_rgb(s.image)).values, dtype=np.float32) for s in train
+            ]
+            raw_test[tiles] = [
+                np.asarray(ext.extract(_load_rgb(s.image)).values, dtype=np.float32) for s in test
+            ]
+
+        for cfg in configs:
+            tiles = int(cfg["tiles"])
+            local_agg = bool(cfg["local_agg"])
+            coreset = str(cfg["coreset"])
+
+            def _prep(grid_arr: np.ndarray, do_agg: bool) -> tuple[np.ndarray, int]:
+                vals = _local_average_grid(grid_arr) if do_agg else grid_arr
+                toks = vals.reshape(-1, vals.shape[-1]).copy()
+                toks /= np.maximum(np.linalg.norm(toks, axis=1, keepdims=True), 1e-9)
+                return toks, int(vals.shape[0])
+
+            bank_all = np.concatenate([_prep(g, local_agg)[0] for g in raw_train[tiles]])
+            test_prepped = [_prep(g, local_agg) for g in raw_test[tiles]]
+
+            seed_rows: list[dict[str, float]] = []
+            for seed in seeds:
+                rng = np.random.default_rng(seed)
+                if len(bank_all) > memory_size:
+                    if coreset == "greedy":
+                        bank = greedy_kcenter_coreset(bank_all, memory_size, rng=rng)
+                    else:
+                        bank = bank_all[rng.choice(len(bank_all), memory_size, replace=False)]
+                else:
+                    bank = bank_all
+                heatmaps = []
+                scores = []
+                for toks, grid in test_prepped:
+                    dists = 1.0 - (toks @ bank.T).max(axis=1)
+                    heatmaps.append(resize_heatmap(dists.reshape(grid, -1), (pixel_size, pixel_size)))
+                    scores.append(float(np.mean(np.sort(dists)[-top_k:])))
+                row = _category_metrics(labels, np.asarray(scores), heatmaps, masks)
+                seed_rows.append(row)
+                per_cfg_seed[cfg["name"]][seed].append(row)
+
+            per_cfg_cat[cfg["name"]][category] = {
+                key: _summary([r[key] for r in seed_rows]) for key in METRIC_KEYS
             }
+
+    summary_rows: dict[str, Any] = {}
+    for cfg in configs:
+        name = str(cfg["name"])
+        cat_means = {
+            key: [float(np.mean([r[key] for r in per_cfg_seed[name][s]])) for s in seeds]
+            for key in METRIC_KEYS
+        }
+        summary_rows[name] = {
+            "config": cfg,
+            "mean": {key: _summary(cat_means[key]) for key in METRIC_KEYS},
+            "categories": per_cfg_cat[name],
+        }
+
+    return {
+        "benchmark": "VisA PCB DINOv2 ablation (resolution, greedy coreset, 3x3 local aggregation)",
+        "dataset": "VisA (Visual Anomaly), Amazon Science",
+        "licence": "CC BY 4.0",
+        "dataset_layout": layout,
+        "model": {
+            "name": "DINOv2 ViT-S/14 quantized ONNX, frozen",
+            "sha256": file_sha256(Path(model_path)) if Path(model_path).is_file() else None,
+        },
+        "protocol": {
+            "train_limit_per_category": train_limit,
+            "memory_size": memory_size,
+            "seeds": list(seeds),
+            "pixel_size": pixel_size,
+            "top_k": top_k,
+        },
+        "ablations": summary_rows,
+        "provenance": provenance(
+            {
+                "root": root,
+                "model_path": model_path,
+                "train_limit": train_limit,
+                "memory_size": memory_size,
+                "seeds": list(seeds),
+                "pixel_size": pixel_size,
+                "top_k": top_k,
+            },
+            dataset={
+                "name": "VisA PCB1-PCB4",
+                "licence": "CC BY 4.0",
+                "split_csv_sha256": layout.get("split_csv_sha256"),
+            },
+            seed=list(seeds),
         ),
     }

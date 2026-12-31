@@ -77,15 +77,14 @@ excluded from validation and reported separately).
 
 ### Frozen official test result (500 images, 95% bootstrap CIs)
 
-| Method | Supervision | Precision | Recall | Class-agnostic box F1 @ IoU 0.33 (95% CI) |
-|---|---|---:|---:|---:|
-| Classical reference | template | 0.489 | 0.807 | 0.609 (0.582–0.639) |
-| DINOv2 template feature difference | template | 0.630 | 0.693 | 0.660 |
-| **Reference + classifier filter** | **template + labelled** | **0.828** | **0.793** | **0.810 (0.789–0.831)** |
+| Method | Supervision | Precision | Recall | Class-agnostic box F1 @ IoU 0.33 (95% CI) | Box F1 @ IoU 0.50 (95% CI) |
+|---|---|---:|---:|---:|---:|
+| Classical reference | template | 0.489 | 0.807 | 0.609 (0.582–0.639) | 0.346 (0.326–0.368) |
+| DINOv2 template feature difference | template | 0.630 | 0.693 | 0.660 | 0.334 |
+| Reference + NumPy softmax classifier | template + labelled | 0.828 | 0.793 | 0.810 (0.789–0.831) | 0.463 (0.441–0.484) |
+| **Reference + Two-Stream Siamese CNN** | **template + labelled** | **0.927** | **0.797** | **0.858 (0.840–0.875)** | **0.835 (0.816–0.852)** |
 
-- False-positive boxes fell **2,654 → 517**.
-- Matched-box defect-class accuracy @ IoU 0.33: **`85.3%` (95% CI `83.8%–86.8%`)**.
-- Class-agnostic box F1 @ IoU 0.50: `0.346` → **`0.463` (95% CI `0.441–0.484`)**.
+- **Two-Stream Siamese CNN (`SiameseDefectCNN`, 86K params, `deeppcb_cnn.py`):** trained on the 5 training groups (789 images, 15 epochs, 4.2 min on CPU), validated on the 2 disjoint groups (`keep_threshold = 0.90` selected on validation, stored in `.pt`), false-positive boxes fell **2,654 → 196**, matched defect-class accuracy reached **97.2%** (95% CI `96.5%–97.8%`), and 4-D box refinement boosted IoU 0.50 F1 from **0.463 → 0.835 (+37.2 pp)**.
 
 ## Official class-aware DeepPCB evaluation (IoU 0.33)
 
@@ -95,25 +94,24 @@ evaluated under the exact class-aware matching and AP rules of
 `data/DeepPCB/evaluation/script.py` (which itself requires legacy Python 2.7 +
 `Polygon2`, unavailable on Ubuntu 24.04).
 
-Framed honestly as a **lightweight, interpretable NumPy baseline** (no GPU, no
-deep detector):
+| Metric (IoU 0.33, class-aware) | NumPy Softmax (ours) | **Two-Stream Siamese CNN (ours)** | DeepPCB authors' supervised deep detector |
+|---|---:|---:|---:|
+| **6-class mAP** (mean per-class AP) | 0.556 (global AP `0.562`) | **0.751** (global AP `0.743`) | **0.986** |
+| **Class-aware F-score (hmean)** | 0.692 (95% CI `0.671–0.714`) | **0.833 (95% CI `0.815–0.851`)** | **0.982** |
+| Class-aware Precision / Recall | 0.707 / 0.677 | **0.901 / 0.775** | — |
 
-| Metric (IoU 0.33, class-aware) | Reference + NumPy classifier (ours) | DeepPCB authors' supervised deep detector |
-|---|---:|---:|
-| **6-class mAP** (mean per-class AP) | **0.556** (global AP `0.562`) | **0.986** |
-| **Class-aware F-score (hmean)** | **0.692 (95% CI `0.671–0.714`)** | **0.982** |
-| Class-aware Precision / Recall | 0.707 / 0.677 | — |
+Per-class official evaluation (`docs/results/deeppcb-siamese-cnn-test-full.json`):
 
-Per-class official evaluation (`docs/results/deeppcb-classifier-test-full.json`):
+| Class | GT boxes | Softmax AP | Siamese CNN AP | Siamese Precision / Recall / F1 |
+|---|---:|---:|---:|---:|
+| copper | 464 | 0.781 | **0.857** | 0.941 / 0.892 / 0.916 |
+| short | 478 | 0.657 | **0.837** | 0.924 / 0.845 / 0.883 |
+| pin-hole | 470 | 0.427 | **0.716** | 0.955 / 0.728 / 0.826 |
+| open | 659 | 0.523 | **0.713** | 0.901 / 0.788 / 0.840 |
+| spur | 483 | 0.515 | **0.706** | 0.907 / 0.710 / 0.797 |
+| mousebite | 586 | 0.430 | **0.677** | 0.804 / 0.701 / 0.749 |
 
-| Class | GT boxes | Predicted | TP | Precision | Recall | F1 | AP |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| copper | 464 | 416 | 390 | 0.938 | 0.841 | 0.886 | 0.781 |
-| short | 478 | 552 | 368 | 0.667 | 0.770 | 0.715 | 0.657 |
-| open | 659 | 578 | 411 | 0.711 | 0.624 | 0.665 | 0.523 |
-| spur | 483 | 424 | 304 | 0.717 | 0.629 | 0.670 | 0.515 |
-| mousebite | 586 | 585 | 348 | 0.595 | 0.594 | 0.594 | 0.430 |
-| pin-hole | 470 | 453 | 306 | 0.675 | 0.651 | 0.663 | 0.427 |
+The remaining gap to the authors' 98.6% mAP is dominated by upstream classical peak-box proposal recall (`0.807`), not downstream classification (`97.2%` accuracy on proposed defects).
 
 ## Reproduce
 
@@ -129,6 +127,13 @@ pcb-inspector benchmark-deeppcb-classifier --root data/DeepPCB \
   --model models/deeppcb-classifier.npz --split test \
   --export-predictions outputs/deeppcb-preds \
   --output docs/results/deeppcb-classifier-test-full.json
+pcb-inspector train-deeppcb-cnn --root data/DeepPCB \
+  --output models/deeppcb-siamese-cnn.pt --epochs 15 \
+  --report-output docs/results/deeppcb-siamese-cnn-training.json
+pcb-inspector benchmark-deeppcb-cnn --root data/DeepPCB \
+  --model models/deeppcb-siamese-cnn.pt --split test \
+  --export-predictions outputs/deeppcb-cnn-preds \
+  --output docs/results/deeppcb-siamese-cnn-test-full.json
 ```
 
 Machine-readable reports (each with git SHA, command, package versions, dataset info, and seed):

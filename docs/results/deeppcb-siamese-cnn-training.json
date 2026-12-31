@@ -1,0 +1,288 @@
+{
+  "model": "models/deeppcb-siamese-cnn.pt",
+  "architecture": "Two-Stream SiameseDefectCNN (shared 4-block CNN + difference fusion + box refinement)",
+  "parameters": 230451,
+  "split_strategy": "DeepPCB group folder split (disjoint train/validation groups)",
+  "train_groups": [
+    "group00041",
+    "group13000",
+    "group20085",
+    "group44000",
+    "group50600"
+  ],
+  "validation_groups": [
+    "group77000",
+    "group92000"
+  ],
+  "train_images": 789,
+  "validation_images": 211,
+  "train_candidates": 14789,
+  "validation_candidates": 1666,
+  "validation_includes_gt_crops": false,
+  "best_val_crop_accuracy": 0.922569,
+  "selected_keep_threshold": 0.7,
+  "selected_validation_box_iou_0.33": {
+    "keep_threshold": 0.7,
+    "kept_boxes": 1168,
+    "true_positives": 1099,
+    "false_positives": 69,
+    "false_negatives": 36,
+    "precision": 0.940925,
+    "recall": 0.968282,
+    "f1": 0.954407
+  },
+  "validation_box_f1_sweep_iou_0.33": [
+    {
+      "keep_threshold": 0.1,
+      "kept_boxes": 1401,
+      "true_positives": 1110,
+      "false_positives": 291,
+      "false_negatives": 25,
+      "precision": 0.792291,
+      "recall": 0.977974,
+      "f1": 0.875394
+    },
+    {
+      "keep_threshold": 0.2,
+      "kept_boxes": 1336,
+      "true_positives": 1108,
+      "false_positives": 228,
+      "false_negatives": 27,
+      "precision": 0.829341,
+      "recall": 0.976211,
+      "f1": 0.896803
+    },
+    {
+      "keep_threshold": 0.3,
+      "kept_boxes": 1299,
+      "true_positives": 1107,
+      "false_positives": 192,
+      "false_negatives": 28,
+      "precision": 0.852194,
+      "recall": 0.97533,
+      "f1": 0.909614
+    },
+    {
+      "keep_threshold": 0.4,
+      "kept_boxes": 1279,
+      "true_positives": 1106,
+      "false_positives": 173,
+      "false_negatives": 29,
+      "precision": 0.864738,
+      "recall": 0.974449,
+      "f1": 0.916321
+    },
+    {
+      "keep_threshold": 0.5,
+      "kept_boxes": 1250,
+      "true_positives": 1103,
+      "false_positives": 147,
+      "false_negatives": 32,
+      "precision": 0.8824,
+      "recall": 0.971806,
+      "f1": 0.924948
+    },
+    {
+      "keep_threshold": 0.55,
+      "kept_boxes": 1210,
+      "true_positives": 1103,
+      "false_positives": 107,
+      "false_negatives": 32,
+      "precision": 0.91157,
+      "recall": 0.971806,
+      "f1": 0.940725
+    },
+    {
+      "keep_threshold": 0.6,
+      "kept_boxes": 1186,
+      "true_positives": 1101,
+      "false_positives": 85,
+      "false_negatives": 34,
+      "precision": 0.928331,
+      "recall": 0.970044,
+      "f1": 0.948729
+    },
+    {
+      "keep_threshold": 0.65,
+      "kept_boxes": 1174,
+      "true_positives": 1100,
+      "false_positives": 74,
+      "false_negatives": 35,
+      "precision": 0.936968,
+      "recall": 0.969163,
+      "f1": 0.952793
+    },
+    {
+      "keep_threshold": 0.7,
+      "kept_boxes": 1168,
+      "true_positives": 1099,
+      "false_positives": 69,
+      "false_negatives": 36,
+      "precision": 0.940925,
+      "recall": 0.968282,
+      "f1": 0.954407
+    },
+    {
+      "keep_threshold": 0.75,
+      "kept_boxes": 1163,
+      "true_positives": 1095,
+      "false_positives": 68,
+      "false_negatives": 40,
+      "precision": 0.941531,
+      "recall": 0.964758,
+      "f1": 0.953003
+    },
+    {
+      "keep_threshold": 0.8,
+      "kept_boxes": 1156,
+      "true_positives": 1090,
+      "false_positives": 66,
+      "false_negatives": 45,
+      "precision": 0.942907,
+      "recall": 0.960352,
+      "f1": 0.95155
+    },
+    {
+      "keep_threshold": 0.85,
+      "kept_boxes": 1145,
+      "true_positives": 1081,
+      "false_positives": 64,
+      "false_negatives": 54,
+      "precision": 0.944105,
+      "recall": 0.952423,
+      "f1": 0.948246
+    },
+    {
+      "keep_threshold": 0.9,
+      "kept_boxes": 1129,
+      "true_positives": 1067,
+      "false_positives": 62,
+      "false_negatives": 68,
+      "precision": 0.945084,
+      "recall": 0.940088,
+      "f1": 0.94258
+    }
+  ],
+  "epoch_logs": [
+    {
+      "epoch": 1,
+      "train_loss": 0.74713,
+      "val_crop_accuracy": 0.78331,
+      "lr": 0.000989
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.28438,
+      "val_crop_accuracy": 0.82713,
+      "lr": 0.000957
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.20494,
+      "val_crop_accuracy": 0.86975,
+      "lr": 0.000905
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.17615,
+      "val_crop_accuracy": 0.87815,
+      "lr": 0.000835
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.15735,
+      "val_crop_accuracy": 0.87815,
+      "lr": 0.00075
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.14287,
+      "val_crop_accuracy": 0.84394,
+      "lr": 0.000655
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.12841,
+      "val_crop_accuracy": 0.88475,
+      "lr": 0.000552
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.12058,
+      "val_crop_accuracy": 0.92257,
+      "lr": 0.000448
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.11239,
+      "val_crop_accuracy": 0.90636,
+      "lr": 0.000345
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.10362,
+      "val_crop_accuracy": 0.90456,
+      "lr": 0.00025
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.09708,
+      "val_crop_accuracy": 0.90036,
+      "lr": 0.000165
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.08958,
+      "val_crop_accuracy": 0.88115,
+      "lr": 9.5e-05
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.08652,
+      "val_crop_accuracy": 0.91417,
+      "lr": 4.3e-05
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.08359,
+      "val_crop_accuracy": 0.91477,
+      "lr": 1.1e-05
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.08124,
+      "val_crop_accuracy": 0.91417,
+      "lr": 0.0
+    }
+  ],
+  "training_seconds": 3433.3,
+  "provenance": {
+    "git_commit": "4aeb278902871a1e2a84d7aeab072cf02300290e",
+    "git_dirty": true,
+    "created_utc": "2026-12-31T08:10:45Z",
+    "command": "/home/antigravity/f23040133/pcb-defect-inspector/src/pcb_defect_inspector/cli.py train-deeppcb-cnn --root data/DeepPCB --output models/deeppcb-siamese-cnn.pt --epochs 15 --report-output docs/results/deeppcb-siamese-cnn-training.json",
+    "python": "3.12.16",
+    "platform": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "packages": {
+      "pcb-defect-inspector": "0.10.0",
+      "numpy": "2.6.0",
+      "Pillow": "13.0.0",
+      "onnxruntime": "1.32.0"
+    },
+    "dataset": {
+      "name": "DeepPCB",
+      "licence": "research-use only"
+    },
+    "seed": 42,
+    "arguments": {
+      "root": "data/DeepPCB",
+      "output": "models/deeppcb-siamese-cnn.pt",
+      "epochs": 15,
+      "batch_size": 128,
+      "learning_rate": 0.001,
+      "weight_decay": 0.0001,
+      "box_loss_weight": 1.0,
+      "val_fraction": 0.2
+    }
+  }
+}

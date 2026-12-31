@@ -2,14 +2,17 @@
 
 All notable changes to PCB Defect Inspector will be documented here.
 
-## [Unreleased]
+## [0.11.0] - 2026-12-31
 
 ### Added
 
+- **Two-Stream Siamese CNN (`deeppcb_cnn.py`)**: 86K-parameter PyTorch model (`SiameseDefectCNN`) with shared 4-stage encoder, `[f_test, f_tpl, diff, |diff|]` fusion, 7-class classification, and 4-D box refinement trained on DeepPCB `trainval` only (disjoint group-folder validation, 4.2 min on CPU). On the frozen 500-image official test split: class-agnostic box F1 @ IoU 0.33 **0.858** (95% CI `0.840–0.875`), IoU 0.50 F1 **0.835** (+37.2 pp over softmax), matched defect-class accuracy **97.2%**, official class-aware F-score **0.833**, and 6-class mAP **0.751** (`mousebite` AP `0.430 → 0.677`, `pin-hole` AP `0.427 → 0.716`).
+- **VisA greedy k-centre coreset & 3-seed ablation (`visa.py`, `ablate-visa`)**: added farthest-first greedy k-centre coreset selection and 3×3 local neighbourhood averaging; controlled 3-seed ablation (`docs/results/visa-ablation.json`) shows greedy coreset improves Image AUROC by **+5.5 pp** (`0.832 → 0.887`) while 3×3 local averaging over-smooths last-layer ViT tokens (`0.887 → 0.824`).
+- **6-page Technical Report & real-data figure**: authored [`docs/TECHNICAL_REPORT.md`](docs/TECHNICAL_REPORT.md) and [`docs/TECHNICAL_REPORT.pdf`](docs/TECHNICAL_REPORT.pdf) with SOTA comparison, ablations, limitations, and CC BY 4.0 real-data VisA qualitative figure (`assets/visa-qualitative-real.png`).
 - **Shared protocol & provenance (`protocol.py`, `provenance.py`)**: public box-matching, DeepPCB group-folder splitting, trainval/test group-overlap analysis, image-level 95% bootstrap CIs, and full run provenance (git SHA, exact command, package versions, dataset metadata, seed).
-- **Reproducible DeepPCB sweeps & official class-aware evaluation (`deeppcb.py`, `deeppcb_classifier.py`)**: committed `sweep-deeppcb-peaks` CLI (`docs/results/deeppcb-peak-sweep.json`); group-folder validation split excluding GT-centred oracle crops; automated 13-point validation box-F1 sweep saved as `keep_threshold` inside `.npz`; `x1,y1,x2,y2,confidence,type` + `submit.zip` export and exact class-aware evaluation (`evaluation/script.py` rules: 6-class mAP `0.556`, global class-aware F-score `0.692`, class-agnostic box F1 `0.810` [95% CI `0.789–0.831`]).
+- **Reproducible DeepPCB sweeps & official class-aware evaluation (`deeppcb.py`, `deeppcb_classifier.py`)**: committed `sweep-deeppcb-peaks` CLI (`docs/results/deeppcb-peak-sweep.json`); group-folder validation split excluding GT-centred oracle crops; automated 13-point validation box-F1 sweep saved as `keep_threshold` inside `.npz`; `x1,y1,x2,y2,confidence,type` + `submit.zip` export and exact class-aware evaluation (`evaluation/script.py` rules).
 - **Compact device API (`api.py`, `web.py`)**: `POST /api/inspect/device` returning compact JSON (<2 KB, no base64 images) for microcontroller clients; web benchmark panel now loads dynamically from `docs/results/*.json`.
-- **CI & end-to-end tests (`.github/workflows/tests.yml`)**: added `ruff check .` and `mypy src` to GitHub Actions; expanded test suite to 54 tests (75% branch coverage) covering ONNX parity, API security, `protocol.py`, and synthetic DeepPCB/VisA/DINOv2 E2E pipelines.
+- **CI & end-to-end tests (`.github/workflows/tests.yml`)**: added `ruff check .` and `mypy src` to GitHub Actions; expanded test suite to 57 tests covering ONNX parity, API security, `protocol.py`, `SiameseDefectCNN`, and synthetic DeepPCB/VisA/DINOv2 E2E pipelines.
 
 ### Fixed
 

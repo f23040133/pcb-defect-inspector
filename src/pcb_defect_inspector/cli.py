@@ -14,13 +14,14 @@ from .dashboard import generate_dashboard, load_json
 from .dataset import export_synthetic_dataset, validate_real_dataset
 from .deeppcb import benchmark_deeppcb, sweep_deeppcb_peak_parameters
 from .deeppcb_classifier import benchmark_deeppcb_classifier, train_deeppcb_classifier
+from .deeppcb_cnn import benchmark_deeppcb_cnn, train_deeppcb_cnn
 from .detector import inspect_against_reference, inspect_image
 from .dino_patchcore import benchmark_dino_patchcore_deeppcb, download_dinov2_onnx
 from .evaluation import evaluate_synthetic
 from .models import build_baselines
 from .onnx_export import export_reference_detector_onnx
 from .synthetic import DEFECT_TYPES, generate_pcb
-from .visa import benchmark_visa_dino, summarise_visa
+from .visa import ablate_visa_dino, benchmark_visa_dino, summarise_visa
 from .visualize import create_overlay
 
 
@@ -138,6 +139,32 @@ def build_parser() -> argparse.ArgumentParser:
     )
     classifier_benchmark.add_argument("--output", type=Path, default=None)
 
+    train_cnn = sub.add_parser(
+        "train-deeppcb-cnn", help="Train Two-Stream Siamese CNN (classification + box refinement)"
+    )
+    train_cnn.add_argument("--root", type=Path, required=True)
+    train_cnn.add_argument("--output", type=Path, required=True)
+    train_cnn.add_argument("--epochs", type=int, default=25)
+    train_cnn.add_argument("--batch-size", type=int, default=128)
+    train_cnn.add_argument("--lr", type=float, default=1e-3)
+    train_cnn.add_argument("--seed", type=int, default=42)
+    train_cnn.add_argument("--crop-cache", type=Path, default=None)
+    train_cnn.add_argument("--report-output", type=Path, default=None)
+
+    cnn_benchmark = sub.add_parser(
+        "benchmark-deeppcb-cnn", help="Benchmark Two-Stream Siamese CNN on DeepPCB"
+    )
+    cnn_benchmark.add_argument("--root", type=Path, required=True)
+    cnn_benchmark.add_argument("--model", type=Path, required=True)
+    cnn_benchmark.add_argument(
+        "--split", choices=["train", "trainval", "test", "all"], default="test"
+    )
+    cnn_benchmark.add_argument("--limit", type=int, default=None)
+    cnn_benchmark.add_argument("--keep-threshold", type=float, default=None)
+    cnn_benchmark.add_argument("--no-refine", action="store_true")
+    cnn_benchmark.add_argument("--export-predictions", type=Path, default=None)
+    cnn_benchmark.add_argument("--output", type=Path, default=None)
+
     visa = sub.add_parser(
         "inspect-visa", help="Summarise a local VisA PCB dataset copy"
     )
@@ -156,11 +183,24 @@ def build_parser() -> argparse.ArgumentParser:
     visa_benchmark.add_argument("--test-limit", type=int, default=None)
     visa_benchmark.add_argument("--tiles", type=int, default=2)
     visa_benchmark.add_argument("--memory-size", type=int, default=4096)
+    visa_benchmark.add_argument("--coreset", choices=["random", "greedy"], default="random")
+    visa_benchmark.add_argument("--local-aggregate", action="store_true")
     visa_benchmark.add_argument("--seeds", type=int, nargs="+", default=[7])
     visa_benchmark.add_argument("--pixel-size", type=int, default=128)
     visa_benchmark.add_argument("--categories", nargs="+", default=None)
     visa_benchmark.add_argument("--checkpoint-dir", type=Path, default=None)
     visa_benchmark.add_argument("--output", type=Path, default=None)
+
+    visa_ablation = sub.add_parser(
+        "ablate-visa", help="Run 3-seed VisA ablation over tiling, greedy coreset, and local aggregation"
+    )
+    visa_ablation.add_argument("--root", type=Path, required=True)
+    visa_ablation.add_argument("--model", type=Path, required=True)
+    visa_ablation.add_argument("--train-limit", type=int, default=100)
+    visa_ablation.add_argument("--memory-size", type=int, default=2048)
+    visa_ablation.add_argument("--seeds", type=int, nargs="+", default=[7, 11, 23])
+    visa_ablation.add_argument("--categories", nargs="+", default=None)
+    visa_ablation.add_argument("--output", type=Path, default=None)
 
     download_dino = sub.add_parser(
         "download-dinov2", help="Download Apache-2.0 DINOv2 ViT-S/14 ONNX weights"
@@ -342,6 +382,36 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, indent=2))
         return 0
 
+    if args.command == "train-deeppcb-cnn":
+        report = train_deeppcb_cnn(
+            args.root,
+            args.output,
+            epochs=args.epochs,
+            batch_size=args.batch_size,
+            learning_rate=args.lr,
+            seed=args.seed,
+            crop_cache=args.crop_cache,
+        )
+        if args.report_output:
+            _save_json(report, args.report_output)
+        print(json.dumps(report, indent=2))
+        return 0
+
+    if args.command == "benchmark-deeppcb-cnn":
+        report = benchmark_deeppcb_cnn(
+            args.root,
+            args.model,
+            split=args.split,
+            limit=args.limit,
+            keep_threshold=args.keep_threshold,
+            refine_boxes=not args.no_refine,
+            export_predictions_dir=args.export_predictions,
+        )
+        if args.output:
+            _save_json(report, args.output)
+        print(json.dumps(report, indent=2))
+        return 0
+
     if args.command == "inspect-visa":
         visa_summary = summarise_visa(args.root)
         if args.output:
@@ -361,6 +431,8 @@ def main(argv: list[str] | None = None) -> int:
             test_limit=args.test_limit,
             tiles=args.tiles,
             memory_size=args.memory_size,
+            coreset_method=args.coreset,
+            local_aggregate=args.local_aggregate,
             seeds=args.seeds,
             pixel_size=args.pixel_size,
             categories=tuple(args.categories) if args.categories else PCB_CATEGORIES,
@@ -370,6 +442,25 @@ def main(argv: list[str] | None = None) -> int:
         if args.output:
             _save_json(visa_result, args.output)
         print(json.dumps(visa_result, indent=2))
+        return 0
+
+    if args.command == "ablate-visa":
+        import sys
+
+        from .visa import PCB_CATEGORIES
+
+        ablation = ablate_visa_dino(
+            args.root,
+            args.model,
+            train_limit=args.train_limit,
+            memory_size=args.memory_size,
+            seeds=args.seeds,
+            categories=tuple(args.categories) if args.categories else PCB_CATEGORIES,
+            progress=lambda msg: print(f"[visa-ablation] {msg}", file=sys.stderr, flush=True),
+        )
+        if args.output:
+            _save_json(ablation, args.output)
+        print(json.dumps(ablation, indent=2))
         return 0
 
     if args.command == "download-dinov2":

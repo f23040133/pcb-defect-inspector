@@ -1,0 +1,545 @@
+{
+  "benchmark": "VisA PCB DINOv2 ablation (resolution, greedy coreset, 3x3 local aggregation)",
+  "dataset": "VisA (Visual Anomaly), Amazon Science",
+  "licence": "CC BY 4.0",
+  "dataset_layout": {
+    "layout": "original Amazon layout + split_csv/1cls.csv",
+    "split_csv": "1cls.csv",
+    "split_csv_sha256": "a48557e6033318cb90556f706196bc9d247a776a23ea51aecee5a80dd0332995"
+  },
+  "model": {
+    "name": "DINOv2 ViT-S/14 quantized ONNX, frozen",
+    "sha256": "3afdc8bc63b50558d6e5770f5b799bb82455c2311183a2de43803f343a29d917"
+  },
+  "protocol": {
+    "train_limit_per_category": 50,
+    "memory_size": 1024,
+    "seeds": [
+      7,
+      11,
+      23
+    ],
+    "pixel_size": 128,
+    "top_k": 16
+  },
+  "ablations": {
+    "tiles1_random": {
+      "config": {
+        "name": "tiles1_random",
+        "tiles": 1,
+        "coreset": "random",
+        "local_agg": false
+      },
+      "mean": {
+        "image_auroc": {
+          "mean": 0.8077,
+          "std": 0.0118
+        },
+        "image_ap": {
+          "mean": 0.7928,
+          "std": 0.0143
+        },
+        "pixel_auroc": {
+          "mean": 0.9245,
+          "std": 0.0026
+        },
+        "aupro": {
+          "mean": 0.6033,
+          "std": 0.0209
+        },
+        "best_pixel_f1_diagnostic": {
+          "mean": 0.3091,
+          "std": 0.0075
+        }
+      },
+      "categories": {
+        "pcb1": {
+          "image_auroc": {
+            "mean": 0.8138,
+            "std": 0.0193
+          },
+          "image_ap": {
+            "mean": 0.7859,
+            "std": 0.0249
+          },
+          "pixel_auroc": {
+            "mean": 0.9783,
+            "std": 0.0015
+          },
+          "aupro": {
+            "mean": 0.5955,
+            "std": 0.0348
+          },
+          "best_pixel_f1_diagnostic": {
+            "mean": 0.6202,
+            "std": 0.0101
+          }
+        },
+        "pcb2": {
+          "image_auroc": {
+            "mean": 0.7441,
+            "std": 0.0031
+          },
+          "image_ap": {
+            "mean": 0.715,
+            "std": 0.0054
+          },
+          "pixel_auroc": {
+            "mean": 0.8839,
+            "std": 0.0011
+          },
+          "aupro": {
+            "mean": 0.6528,
+            "std": 0.0049
+          },
+          "best_pixel_f1_diagnostic": {
+            "mean": 0.138,
+            "std": 0.0064
+          }
+        },
+        "pcb3": {
+          "image_auroc": {
+            "mean": 0.7953,
+            "std": 0.0057
+          },
+          "image_ap": {
+            "mean": 0.8082,
+            "std": 0.0045
+          },
+          "pixel_auroc": {
+            "mean": 0.9149,
+            "std": 0.0046
+          },
+          "aupro": {
+            "mean": 0.5113,
+            "std": 0.0179
+          },
+          "best_pixel_f1_diagnostic": {
+            "mean": 0.2793,
+            "std": 0.0062
+          }
+        },
+        "pcb4": {
+          "image_auroc": {
+            "mean": 0.8777,
+            "std": 0.0121
+          },
+          "image_ap": {
+            "mean": 0.8622,
+            "std": 0.0122
+          },
+          "pixel_auroc": {
+            "mean": 0.9208,
+            "std": 0.0017
+          },
+          "aupro": {
+            "mean": 0.6535,
+            "std": 0.014
+          },
+          "best_pixel_f1_diagnostic": {
+            "mean": 0.1989,
+            "std": 0.0064
+          }
+        }
+      }
+    },
+    "tiles2_random": {
+      "config": {
+        "name": "tiles2_random",
+        "tiles": 2,
+        "coreset": "random",
+        "local_agg": false
+      },
+      "mean": {
+        "image_auroc": {
+          "mean": 0.8324,
+          "std": 0.014
+        },
+        "image_ap": {
+          "mean": 0.8235,
+          "std": 0.0184
+        },
+        "pixel_auroc": {
+          "mean": 0.9488,
+          "std": 0.0049
+        },
+        "aupro": {
+          "mean": 0.7744,
+          "std": 0.0182
+        },
+        "best_pixel_f1_diagnostic": {
+          "mean": 0.333,
+          "std": 0.0239
+        }
+      },
+      "categories": {
+        "pcb1": {
+          "image_auroc": {
+            "mean": 0.8664,
+            "std": 0.0097
+          },
+          "image_ap": {
+            "mean": 0.8576,
+            "std": 0.0098
+          },
+          "pixel_auroc": {
+            "mean": 0.9914,
+            "std": 0.0018
+          },
+          "aupro": {
+            "mean": 0.8853,
+            "std": 0.0182
+          },
+          "best_pixel_f1_diagnostic": {
+            "mean": 0.664,
+            "std": 0.0182
+          }
+        },
+        "pcb2": {
+          "image_auroc": {
+            "mean": 0.7003,
+            "std": 0.0132
+          },
+          "image_ap": {
+            "mean": 0.6681,
+            "std": 0.0189
+          },
+          "pixel_auroc": {
+            "mean": 0.9016,
+            "std": 0.0062
+          },
+          "aupro": {
+            "mean": 0.7289,
+            "std": 0.0112
+          },
+          "best_pixel_f1_diagnostic": {
+            "mean": 0.1544,
+            "std": 0.0054
+          }
+        },
+        "pcb3": {
+          "image_auroc": {
+            "mean": 0.8216,
+            "std": 0.0106
+          },
+          "image_ap": {
+            "mean": 0.8415,
+            "std": 0.0117
+          },
+          "pixel_auroc": {
+            "mean": 0.9529,
+            "std": 0.0036
+          },
+          "aupro": {
+            "mean": 0.7013,
+            "std": 0.0145
+          },
+          "best_pixel_f1_diagnostic": {
+            "mean": 0.2841,
+            "std": 0.0281
+          }
+        },
+        "pcb4": {
+          "image_auroc": {
+            "mean": 0.9414,
+            "std": 0.02
+          },
+          "image_ap": {
+            "mean": 0.9269,
+            "std": 0.0276
+          },
+          "pixel_auroc": {
+            "mean": 0.9492,
+            "std": 0.0063
+          },
+          "aupro": {
+            "mean": 0.7821,
+            "std": 0.0256
+          },
+          "best_pixel_f1_diagnostic": {
+            "mean": 0.2296,
+            "std": 0.0336
+          }
+        }
+      }
+    },
+    "tiles2_greedy": {
+      "config": {
+        "name": "tiles2_greedy",
+        "tiles": 2,
+        "coreset": "greedy",
+        "local_agg": false
+      },
+      "mean": {
+        "image_auroc": {
+          "mean": 0.8872,
+          "std": 0.0086
+        },
+        "image_ap": {
+          "mean": 0.8783,
+          "std": 0.0095
+        },
+        "pixel_auroc": {
+          "mean": 0.9593,
+          "std": 0.0023
+        },
+        "aupro": {
+          "mean": 0.798,
+          "std": 0.0122
+        },
+        "best_pixel_f1_diagnostic": {
+          "mean": 0.4073,
+          "std": 0.0112
+        }
+      },
+      "categories": {
+        "pcb1": {
+          "image_auroc": {
+            "mean": 0.8997,
+            "std": 0.012
+          },
+          "image_ap": {
+            "mean": 0.8993,
+            "std": 0.0135
+          },
+          "pixel_auroc": {
+            "mean": 0.9924,
+            "std": 0.0002
+          },
+          "aupro": {
+            "mean": 0.8813,
+            "std": 0.0109
+          },
+          "best_pixel_f1_diagnostic": {
+            "mean": 0.7733,
+            "std": 0.0052
+          }
+        },
+        "pcb2": {
+          "image_auroc": {
+            "mean": 0.7743,
+            "std": 0.0083
+          },
+          "image_ap": {
+            "mean": 0.7386,
+            "std": 0.0061
+          },
+          "pixel_auroc": {
+            "mean": 0.9311,
+            "std": 0.002
+          },
+          "aupro": {
+            "mean": 0.7778,
+            "std": 0.0098
+          },
+          "best_pixel_f1_diagnostic": {
+            "mean": 0.2045,
+            "std": 0.007
+          }
+        },
+        "pcb3": {
+          "image_auroc": {
+            "mean": 0.9024,
+            "std": 0.0082
+          },
+          "image_ap": {
+            "mean": 0.9094,
+            "std": 0.0082
+          },
+          "pixel_auroc": {
+            "mean": 0.9631,
+            "std": 0.0025
+          },
+          "aupro": {
+            "mean": 0.7425,
+            "std": 0.0129
+          },
+          "best_pixel_f1_diagnostic": {
+            "mean": 0.3835,
+            "std": 0.0059
+          }
+        },
+        "pcb4": {
+          "image_auroc": {
+            "mean": 0.9724,
+            "std": 0.004
+          },
+          "image_ap": {
+            "mean": 0.9658,
+            "std": 0.0087
+          },
+          "pixel_auroc": {
+            "mean": 0.9506,
+            "std": 0.0034
+          },
+          "aupro": {
+            "mean": 0.7905,
+            "std": 0.0146
+          },
+          "best_pixel_f1_diagnostic": {
+            "mean": 0.2677,
+            "std": 0.0198
+          }
+        }
+      }
+    },
+    "tiles2_greedy_local3x3": {
+      "config": {
+        "name": "tiles2_greedy_local3x3",
+        "tiles": 2,
+        "coreset": "greedy",
+        "local_agg": true
+      },
+      "mean": {
+        "image_auroc": {
+          "mean": 0.8236,
+          "std": 0.0021
+        },
+        "image_ap": {
+          "mean": 0.8106,
+          "std": 0.0033
+        },
+        "pixel_auroc": {
+          "mean": 0.931,
+          "std": 0.004
+        },
+        "aupro": {
+          "mean": 0.6536,
+          "std": 0.0158
+        },
+        "best_pixel_f1_diagnostic": {
+          "mean": 0.3684,
+          "std": 0.0054
+        }
+      },
+      "categories": {
+        "pcb1": {
+          "image_auroc": {
+            "mean": 0.8079,
+            "std": 0.0014
+          },
+          "image_ap": {
+            "mean": 0.7909,
+            "std": 0.0004
+          },
+          "pixel_auroc": {
+            "mean": 0.9802,
+            "std": 0.0041
+          },
+          "aupro": {
+            "mean": 0.753,
+            "std": 0.0274
+          },
+          "best_pixel_f1_diagnostic": {
+            "mean": 0.7495,
+            "std": 0.0016
+          }
+        },
+        "pcb2": {
+          "image_auroc": {
+            "mean": 0.7284,
+            "std": 0.0018
+          },
+          "image_ap": {
+            "mean": 0.6971,
+            "std": 0.0034
+          },
+          "pixel_auroc": {
+            "mean": 0.8757,
+            "std": 0.0026
+          },
+          "aupro": {
+            "mean": 0.6121,
+            "std": 0.0059
+          },
+          "best_pixel_f1_diagnostic": {
+            "mean": 0.097,
+            "std": 0.0005
+          }
+        },
+        "pcb3": {
+          "image_auroc": {
+            "mean": 0.8233,
+            "std": 0.0019
+          },
+          "image_ap": {
+            "mean": 0.8308,
+            "std": 0.0034
+          },
+          "pixel_auroc": {
+            "mean": 0.922,
+            "std": 0.0054
+          },
+          "aupro": {
+            "mean": 0.5152,
+            "std": 0.0118
+          },
+          "best_pixel_f1_diagnostic": {
+            "mean": 0.3135,
+            "std": 0.0041
+          }
+        },
+        "pcb4": {
+          "image_auroc": {
+            "mean": 0.9348,
+            "std": 0.003
+          },
+          "image_ap": {
+            "mean": 0.9238,
+            "std": 0.0045
+          },
+          "pixel_auroc": {
+            "mean": 0.9459,
+            "std": 0.0034
+          },
+          "aupro": {
+            "mean": 0.734,
+            "std": 0.0084
+          },
+          "best_pixel_f1_diagnostic": {
+            "mean": 0.3136,
+            "std": 0.0099
+          }
+        }
+      }
+    }
+  },
+  "provenance": {
+    "git_commit": "4aeb278902871a1e2a84d7aeab072cf02300290e",
+    "git_dirty": true,
+    "created_utc": "2026-12-31T08:40:33Z",
+    "command": "/home/antigravity/f23040133/pcb-defect-inspector/src/pcb_defect_inspector/cli.py ablate-visa --root data/VisA --model models/dinov2-small-quantized.onnx --train-limit 50 --memory-size 1024 --seeds 7 11 23 --categories pcb1 pcb2 --output /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/0059f0fd-c6c1-42ef-aadb-c0178bb9dec3/scratch/visa_ablate_12.json",
+    "python": "3.12.16",
+    "platform": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "packages": {
+      "pcb-defect-inspector": "0.10.0",
+      "numpy": "2.6.0",
+      "Pillow": "13.0.0",
+      "onnxruntime": "1.32.0"
+    },
+    "dataset": {
+      "name": "VisA PCB1-PCB4",
+      "licence": "CC BY 4.0",
+      "split_csv_sha256": "a48557e6033318cb90556f706196bc9d247a776a23ea51aecee5a80dd0332995"
+    },
+    "seed": [
+      7,
+      11,
+      23
+    ],
+    "arguments": {
+      "root": "data/VisA",
+      "model_path": "models/dinov2-small-quantized.onnx",
+      "train_limit": 50,
+      "memory_size": 1024,
+      "seeds": [
+        7,
+        11,
+        23
+      ],
+      "pixel_size": 128,
+      "top_k": 16
+    },
+    "note": "Merged from pcb1-pcb2 and pcb3-pcb4 CLI runs with identical protocol (train_limit=50, memory_size=1024, seeds=[7,11,23])."
+  }
+}

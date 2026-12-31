@@ -216,6 +216,18 @@ class VisATests(unittest.TestCase):
                 noisy["categories"]["pcb1"]["aupro"]["mean"],
             )
 
+    def test_greedy_kcenter_coreset_covers_distant_clusters(self):
+        from pcb_defect_inspector.visa import greedy_kcenter_coreset
+
+        # 50 tokens near [1, 0, 0] and 1 outlier token at [0, 1, 0].
+        cluster = np.tile(np.array([[1.0, 0.0, 0.0]], dtype=np.float32), (50, 1))
+        outlier = np.array([[0.0, 1.0, 0.0]], dtype=np.float32)
+        tokens = np.vstack([cluster, outlier])
+        coreset = greedy_kcenter_coreset(tokens, size=2, rng=np.random.default_rng(7))
+        self.assertEqual(coreset.shape, (2, 3))
+        # Greedy k-centre must select the distant outlier in 2 picks.
+        self.assertTrue(any(np.allclose(row, outlier[0]) for row in coreset))
+
 
 if __name__ == "__main__":
     unittest.main()
