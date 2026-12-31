@@ -18,20 +18,11 @@ def roc_auc(labels: np.ndarray, scores: np.ndarray) -> float:
     negatives = int(labels.size - positives)
     if positives == 0 or negatives == 0:
         raise ValueError("ROC AUC requires both positive and negative examples")
-    order = np.argsort(scores, kind="mergesort")
-    ranks = np.empty(scores.size, dtype=np.float64)
-    sorted_scores = scores[order]
-    start = 0
-    while start < scores.size:
-        end = start + 1
-        while end < scores.size and sorted_scores[end] == sorted_scores[start]:
-            end += 1
-        ranks[order[start:end]] = (start + 1 + end) / 2.0
-        start = end
-    return float(
-        (ranks[labels].sum() - positives * (positives + 1) / 2.0)
-        / (positives * negatives)
-    )
+    _, inverse, counts = np.unique(scores, return_inverse=True, return_counts=True)
+    cum = np.cumsum(counts, dtype=np.float64)
+    avg_ranks = cum - (counts - 1) / 2.0
+    pos_rank_sum = float(avg_ranks[inverse[labels]].sum())
+    return float((pos_rank_sum - positives * (positives + 1) / 2.0) / (positives * negatives))
 
 
 def average_precision(labels: np.ndarray, scores: np.ndarray) -> float:
@@ -119,60 +110,91 @@ def _connected_regions(mask: np.ndarray) -> list[np.ndarray]:
     return regions
 
 
-def aupro(
+def _fraction_at_or_above(sorted_values: np.ndarray, thresholds: np.ndarray) -> np.ndarray:
+    """Fraction of ``sorted_values`` that are >= each threshold."""
+
+    if sorted_values.size == 0:
+        return np.zeros(len(thresholds), dtype=np.float64)
+    below = np.searchsorted(sorted_values, thresholds, side="left")
+    return 1.0 - below / sorted_values.size
+
+
+def pro_curve(
     heatmaps: list[np.ndarray],
     masks: list[np.ndarray],
-    max_fpr: float = 0.3,
-    threshold_count: int = 64,
-) -> float:
-    """Approximate area under the per-region overlap curve.
+    threshold_count: int = 256,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return the (FPR, PRO) curve sorted by FPR, including (0, 0) and (1, 1).
 
-    PRO is averaged equally over connected ground-truth regions. The curve is
-    integrated against pooled false-positive rate up to ``max_fpr`` and
-    normalised to [0, 1]. This implementation is intended for transparent
-    project benchmarking; the exact protocol is documented with results.
+    FPR is pooled over every ground-truth-negative pixel of every image, so
+    normal images (all-zero masks) contribute false positives. PRO is the mean
+    overlap over connected ground-truth regions, each region weighted equally.
+    Thresholds are ``threshold_count`` quantiles of the pooled scores.
     """
 
     if len(heatmaps) != len(masks) or not heatmaps:
         raise ValueError("heatmaps and masks must be non-empty and aligned")
-    regions: list[tuple[int, np.ndarray]] = []
+    if threshold_count < 2:
+        raise ValueError("threshold_count must be at least 2")
+    region_scores: list[np.ndarray] = []
     negative_scores: list[np.ndarray] = []
     all_scores: list[np.ndarray] = []
-    for index, (heatmap, mask) in enumerate(zip(heatmaps, masks, strict=False)):
+    for heatmap, mask in zip(heatmaps, masks, strict=True):
+        heat = np.asarray(heatmap, dtype=np.float64)
         binary = np.asarray(mask) > 0
-        all_scores.append(np.asarray(heatmap, dtype=np.float32).ravel())
-        negative_scores.append(np.asarray(heatmap, dtype=np.float32)[~binary])
+        if heat.shape != binary.shape:
+            raise ValueError(f"heatmap shape {heat.shape} differs from mask shape {binary.shape}")
+        all_scores.append(heat.ravel())
+        negative_scores.append(heat[~binary])
         for points in _connected_regions(binary):
-            regions.append((index, points))
-    if not regions or not any(scores.size for scores in negative_scores):
+            region_scores.append(np.sort(heat[points[:, 0], points[:, 1]]))
+    negatives = np.sort(np.concatenate(negative_scores))
+    if not region_scores or negatives.size == 0:
         raise ValueError("AUPRO requires anomalous regions and normal pixels")
 
     pooled = np.concatenate(all_scores)
-    thresholds = np.unique(
-        np.quantile(pooled, np.linspace(0, 1, threshold_count + 2)[1:-1])
-    )[::-1]
-    negatives = np.concatenate(negative_scores)
-    curve: list[tuple[float, float]] = [(0.0, 0.0)]
-    for threshold in thresholds:
-        fpr = float(np.mean(negatives >= threshold))
-        overlaps = []
-        for index, points in regions:
-            values = np.asarray(heatmaps[index])[points[:, 0], points[:, 1]]
-            overlaps.append(float(np.mean(values >= threshold)))
-        curve.append((fpr, float(np.mean(overlaps))))
-    curve.append((1.0, 1.0))
-    curve.sort()
-    # Keep the best PRO observed at each FPR and integrate to max_fpr.
-    xs: list[float] = []
-    ys: list[float] = []
-    best = 0.0
-    for x, y in curve:
-        best = max(best, y)
-        if x <= max_fpr:
-            xs.append(x)
-            ys.append(best)
-    if not xs or xs[-1] < max_fpr:
-        xs.append(max_fpr)
-        ys.append(best)
-    area = float(np.sum((np.asarray(xs[1:]) - np.asarray(xs[:-1])) * (np.asarray(ys[1:]) + np.asarray(ys[:-1])) / 2))
+    thresholds = np.unique(np.quantile(pooled, np.linspace(0.0, 1.0, threshold_count)))
+    fpr = _fraction_at_or_above(negatives, thresholds)
+    pro = np.mean(
+        np.stack([_fraction_at_or_above(scores, thresholds) for scores in region_scores]),
+        axis=0,
+    )
+    fpr = np.concatenate([[0.0], fpr, [1.0]])
+    pro = np.concatenate([[0.0], pro, [1.0]])
+    order = np.lexsort((pro, fpr))
+    return fpr[order], pro[order]
+
+
+def aupro(
+    heatmaps: list[np.ndarray],
+    masks: list[np.ndarray],
+    max_fpr: float = 0.3,
+    threshold_count: int = 256,
+) -> float:
+    """Normalised area under the per-region-overlap curve up to ``max_fpr``.
+
+    Follows the MVTec AD convention: integrate PRO against pooled pixel FPR
+    from 0 to ``max_fpr`` and divide by ``max_fpr``. The curve is made
+    monotone (best PRO reached at or below each FPR) and the PRO value at
+    exactly ``max_fpr`` is obtained by linear interpolation between the two
+    neighbouring curve points, so no point beyond ``max_fpr`` leaks into the
+    area. Random scores give PRO ≈ FPR, so the normalised area is about
+    ``max_fpr / 2`` (0.15 for the default ``max_fpr = 0.3``).
+    """
+
+    if not 0.0 < max_fpr <= 1.0:
+        raise ValueError("max_fpr must be in (0, 1]")
+    if threshold_count < 200:
+        raise ValueError("Use at least 200 thresholds for a stable AUPRO estimate")
+    fpr, pro = pro_curve(heatmaps, masks, threshold_count=threshold_count)
+    pro = np.maximum.accumulate(pro)
+    # Collapse duplicate FPR values, keeping the best (last) PRO for each.
+    unique_fpr, first_index = np.unique(fpr, return_index=True)
+    last_index = np.append(first_index[1:] - 1, len(fpr) - 1)
+    unique_pro = pro[last_index]
+    pro_at_limit = float(np.interp(max_fpr, unique_fpr, unique_pro))
+    inside = unique_fpr < max_fpr
+    xs = np.append(unique_fpr[inside], max_fpr)
+    ys = np.append(unique_pro[inside], pro_at_limit)
+    area = float(np.sum(np.diff(xs) * (ys[1:] + ys[:-1]) / 2.0))
     return area / max_fpr
