@@ -1,0 +1,98 @@
+{
+  "dataset_version": "revision-eco-pilot-v1",
+  "output_dir": "data/exported/revision-eco-pilot-v1",
+  "image_size": [
+    640,
+    480
+  ],
+  "total_samples": 200,
+  "split_sample_counts": {
+    "train": 120,
+    "validation": 40,
+    "test": 40
+  },
+  "split_unique_board_counts": {
+    "train": 24,
+    "validation": 8,
+    "test": 8
+  },
+  "board_disjoint_across_splits": true,
+  "hard_case_counts": {
+    "correct_change": 30,
+    "missing_authorised_change": 29,
+    "partial_change": 29,
+    "defect_inside_authorised": 29,
+    "defect_outside_authorised": 29,
+    "incomplete_note": 27,
+    "wrong_note": 27
+  },
+  "per_split_hard_case_counts": {
+    "train": {
+      "correct_change": 18,
+      "missing_authorised_change": 17,
+      "partial_change": 17,
+      "defect_inside_authorised": 17,
+      "defect_outside_authorised": 17,
+      "incomplete_note": 17,
+      "wrong_note": 17
+    },
+    "validation": {
+      "correct_change": 6,
+      "missing_authorised_change": 6,
+      "partial_change": 6,
+      "defect_inside_authorised": 6,
+      "defect_outside_authorised": 6,
+      "incomplete_note": 5,
+      "wrong_note": 5
+    },
+    "test": {
+      "correct_change": 6,
+      "missing_authorised_change": 6,
+      "partial_change": 6,
+      "defect_inside_authorised": 6,
+      "defect_outside_authorised": 6,
+      "incomplete_note": 5,
+      "wrong_note": 5
+    }
+  },
+  "verdict_counts": {
+    "accept": 30,
+    "reject": 170
+  },
+  "eco_entry_change_type_counts": {
+    "component_added": 48,
+    "component_removed": 50,
+    "component_value_changed": 56,
+    "silkscreen_changed": 50,
+    "trace_reroute": 41
+  },
+  "unauthorised_defect_counts": {
+    "missing_component": 18,
+    "solder_bridge": 16,
+    "scratch": 12,
+    "burn_mark": 12
+  },
+  "manifest_sha256": "3579c32613b3f044a42a51ee4885c3512926f1b32ca9916c2012d0dce51afc9e",
+  "limitations": [
+    "Synthetic 2D Pillow rendering; does not model 3D solder meniscus, shadows, or camera perspective distortion.",
+    "ECO notes use templated engineering grammar; real factory ECO packets contain PDF tables, free-text typos, and CAD netlists.",
+    "Pilot dataset evaluates Phase B conditioning logic before collecting real multi-revision PCB photographs."
+  ],
+  "provenance": {
+    "git_commit": "b0aff6c04c12053fecc479c0102b76fa3a51d762",
+    "git_dirty": true,
+    "created_utc": "2026-12-31T13:04:56Z",
+    "command": ".venv/bin/pcb-inspector export-revision-pilot --output data/exported/revision-eco-pilot-v1 --train-samples 120 --validation-samples 40 --test-samples 40 --summary-output docs/results/revision-eco-pilot-v1-summary.json",
+    "python": "3.12.16",
+    "platform": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "packages": {
+      "pcb-defect-inspector": "0.11.0",
+      "numpy": "2.6.0",
+      "Pillow": "13.0.0",
+      "onnxruntime": "1.32.0"
+    },
+    "dataset": null,
+    "seed": null,
+    "arguments": {}
+  }
+}
