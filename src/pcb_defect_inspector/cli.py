@@ -142,6 +142,8 @@ def build_parser() -> argparse.ArgumentParser:
     visa_benchmark.add_argument("--memory-size", type=int, default=4096)
     visa_benchmark.add_argument("--seeds", type=int, nargs="+", default=[7])
     visa_benchmark.add_argument("--pixel-size", type=int, default=128)
+    visa_benchmark.add_argument("--categories", nargs="+", default=None)
+    visa_benchmark.add_argument("--checkpoint-dir", type=Path, default=None)
     visa_benchmark.add_argument("--output", type=Path, default=None)
 
     download_dino = sub.add_parser(
@@ -150,7 +152,8 @@ def build_parser() -> argparse.ArgumentParser:
     download_dino.add_argument("--output", type=Path, required=True)
 
     dino_benchmark = sub.add_parser(
-        "benchmark-dino-patchcore", help="Benchmark DINOv2 PatchCore on DeepPCB"
+        "benchmark-dino-patchcore",
+        help="Benchmark DINOv2 template feature difference (or global kNN) on DeepPCB",
     )
     dino_benchmark.add_argument("--root", type=Path, required=True)
     dino_benchmark.add_argument("--model", type=Path, required=True)
@@ -320,6 +323,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "benchmark-visa":
         import sys
 
+        from .visa import PCB_CATEGORIES
+
         visa_result = benchmark_visa_dino(
             args.root,
             args.model,
@@ -329,6 +334,8 @@ def main(argv: list[str] | None = None) -> int:
             memory_size=args.memory_size,
             seeds=args.seeds,
             pixel_size=args.pixel_size,
+            categories=tuple(args.categories) if args.categories else PCB_CATEGORIES,
+            checkpoint_dir=args.checkpoint_dir,
             progress=lambda msg: print(f"[visa] {msg}", file=sys.stderr, flush=True),
         )
         if args.output:

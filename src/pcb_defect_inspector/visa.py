@@ -279,6 +279,7 @@ def benchmark_visa_dino(
     categories: Sequence[str] = PCB_CATEGORIES,
     extractor: _Extractor | None = None,
     progress: Callable[[str], None] | None = None,
+    checkpoint_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Normal-only DINOv2 kNN patch-memory benchmark per VisA PCB category.
 
@@ -302,21 +303,47 @@ def benchmark_visa_dino(
     subsample, so per-seed spread measures coreset sampling variance.
     """
 
+    import json
+
     root = Path(root)
     if not seeds:
         raise ValueError("At least one seed is required")
-    if extractor is None:
-        if model_path is None:
-            raise ValueError("model_path is required when no extractor is supplied")
-        from .dino_patchcore import DinoV2OnnxExtractor
-
-        extractor = DinoV2OnnxExtractor(Path(model_path), tiles=tiles)
     samples, layout = resolve_visa_samples(root, categories)
     log = progress or (lambda _message: None)
+    ckpt_signature = {
+        "train_limit": train_limit,
+        "test_limit": test_limit,
+        "tiles": tiles,
+        "memory_size": memory_size,
+        "seeds": list(seeds),
+        "pixel_size": pixel_size,
+        "top_k": top_k,
+        "split_csv_sha256": layout.get("split_csv_sha256"),
+    }
+    if checkpoint_dir is not None:
+        checkpoint_dir = Path(checkpoint_dir)
+        checkpoint_dir.mkdir(parents=True, exist_ok=True)
 
     results: dict[str, dict[str, Any]] = {}
     per_seed_category: dict[int, list[dict[str, float]]] = {seed: [] for seed in seeds}
     for category in categories:
+        ckpt_file = checkpoint_dir / f"{category}.json" if checkpoint_dir is not None else None
+        if ckpt_file is not None and ckpt_file.is_file():
+            cached = json.loads(ckpt_file.read_text(encoding="utf-8"))
+            if cached.get("signature") == ckpt_signature:
+                results[category] = cached["result"]
+                for seed in seeds:
+                    per_seed_category[seed].append(cached["raw_per_seed"][str(seed)])
+                log(f"{category}: loaded from checkpoint ({ckpt_file})")
+                continue
+
+        if extractor is None:
+            if model_path is None:
+                raise ValueError("model_path is required when no extractor is supplied")
+            from .dino_patchcore import DinoV2OnnxExtractor
+
+            extractor = DinoV2OnnxExtractor(Path(model_path), tiles=tiles)
+
         available_train = [
             s for s in samples
             if s.category == category and s.split == "train" and s.label == "normal"
@@ -387,6 +414,21 @@ def benchmark_visa_dino(
                 (extract_seconds + score_seconds / len(seeds)) * 1000 / len(test), 1
             ),
         }
+        if ckpt_file is not None:
+            ckpt_file.write_text(
+                json.dumps(
+                    {
+                        "signature": ckpt_signature,
+                        "result": results[category],
+                        "raw_per_seed": {
+                            str(seed): row for seed, row in zip(seeds, seed_rows, strict=True)
+                        },
+                    },
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
         log(f"{category}: image AUROC {results[category]['image_auroc']}")
 
     # Mean over categories for each seed, then mean/std over seeds.
