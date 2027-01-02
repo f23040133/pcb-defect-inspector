@@ -22,6 +22,7 @@ from .models import build_baselines
 from .onnx_export import export_reference_detector_onnx
 from .revision import create_revision_sample_figure, export_revision_dataset
 from .revision_features import run_revision_phase_c_from_dir
+from .revision_phase_e import run_revision_phase_e_from_dir, run_revision_phase_e_scale_1k
 from .revision_verifier import run_revision_phase_b_from_dir
 from .synthetic import DEFECT_TYPES, generate_pcb
 from .visa import ablate_visa_dino, benchmark_visa_dino, summarise_visa
@@ -120,6 +121,16 @@ def build_parser() -> argparse.ArgumentParser:
     bench_rev_c.add_argument("--bootstrap-resamples", type=int, default=1000)
     bench_rev_c.add_argument("--seed", type=int, default=42)
     bench_rev_c.add_argument("--output", type=Path, default=None)
+
+    bench_rev_e = sub.add_parser(
+        "benchmark-revision-phase-e",
+        help="Run Phase E Patch-NCC outside head, NL-ECO parser, uncertainty abstention & optional 1k scale-up",
+    )
+    bench_rev_e.add_argument("--root", type=Path, default=None)
+    bench_rev_e.add_argument("--scale-1k", action="store_true")
+    bench_rev_e.add_argument("--bootstrap-resamples", type=int, default=1000)
+    bench_rev_e.add_argument("--seed", type=int, default=42)
+    bench_rev_e.add_argument("--output", type=Path, default=None)
 
     validate = sub.add_parser("validate-dataset", help="Validate a real PCB dataset")
     validate.add_argument("--root", type=Path, required=True)
@@ -404,6 +415,25 @@ def main(argv: list[str] | None = None) -> int:
             n_bootstrap=args.bootstrap_resamples,
             seed=args.seed,
         )
+        if args.output:
+            _save_json(report, args.output)
+        print(json.dumps(report, indent=2))
+        return 0
+
+    if args.command == "benchmark-revision-phase-e":
+        if args.scale_1k:
+            report = run_revision_phase_e_scale_1k(
+                n_bootstrap=args.bootstrap_resamples,
+                seed=args.seed,
+            )
+        else:
+            if args.root is None:
+                raise SystemExit("Provide --root <exported-pilot-dir> or pass --scale-1k")
+            report = run_revision_phase_e_from_dir(
+                args.root,
+                n_bootstrap=args.bootstrap_resamples,
+                seed=args.seed,
+            )
         if args.output:
             _save_json(report, args.output)
         print(json.dumps(report, indent=2))
