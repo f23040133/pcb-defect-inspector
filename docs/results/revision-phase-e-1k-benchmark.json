@@ -1,0 +1,2297 @@
+{
+  "benchmark": "ECO-Conditioned Bidirectional PCB Revision Verification \u2014 Phase E",
+  "dataset": "revision-eco-pilot-1k (1000 samples, 200 disjoint boards)",
+  "protocol": {
+    "train_samples": 600,
+    "validation_samples": 200,
+    "test_samples": 200,
+    "train_unique_boards": 120,
+    "validation_unique_boards": 40,
+    "test_unique_boards": 40,
+    "board_disjoint_across_splits": true,
+    "threshold_selection_split": "validation_only",
+    "validation_registration_stats": {
+      "registration_mode": "fiducial_homography",
+      "methods_used": {
+        "fiducial_homography": 200
+      },
+      "samples_with_measured_residual": 200,
+      "mean_fiducial_residual_px": 0.0359,
+      "max_fiducial_residual_px": 0.0529,
+      "p95_fiducial_residual_px": 0.0517
+    },
+    "bootstrap_resamples": 1000,
+    "bootstrap_confidence": 0.95
+  },
+  "validation_tuning": {
+    "siamese_eco_cnn_v2": {
+      "fit_time_ms": 32696.18,
+      "selected_outside_threshold": 0.26,
+      "selected_applied_prob_threshold": 0.55,
+      "selected_inside_defect_prob_threshold": 0.4,
+      "val_clean_plus_med_bal_acc": 0.927808
+    },
+    "siamese_eco_ncc_v3": {
+      "fit_time_ms": 32696.18,
+      "parameters": 86357,
+      "selected_outside_threshold": 0.13,
+      "selected_applied_prob_threshold": 0.5,
+      "selected_inside_defect_prob_threshold": 0.35,
+      "selected_abstain_threshold": 0.5849,
+      "val_clean_plus_med_bal_acc": 0.975146
+    }
+  },
+  "results_by_severity": {
+    "aligned": {
+      "registration_stats": null,
+      "methods": {
+        "siamese_eco_cnn_v2": {
+          "method": "siamese_eco_cnn_v2",
+          "samples": 200,
+          "confusion": {
+            "tp_reject": 156,
+            "fp_reject": 0,
+            "tn_accept": 29,
+            "fn_reject": 15
+          },
+          "overall": {
+            "raw_accuracy": 0.925,
+            "balanced_accuracy": 0.95614,
+            "balanced_accuracy_ci": {
+              "point": 0.95614,
+              "ci_low": 0.934286,
+              "ci_high": 0.976748,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "reject_precision": 1.0,
+            "reject_recall": 0.912281,
+            "reject_f1": 0.954128,
+            "reject_f1_ci": {
+              "point": 0.954128,
+              "ci_low": 0.927889,
+              "ci_high": 0.977496,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            }
+          },
+          "headline_metrics": {
+            "correct_change_false_alarm_rate": 0.0,
+            "correct_change_false_alarm_rate_ci": {
+              "point": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_inside_authorised_board_recall": 0.931034,
+            "defect_inside_authorised_board_recall_ci": {
+              "point": 0.931034,
+              "ci_low": 0.827586,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_inside_authorised_localisation_recall": 0.931034,
+            "defect_inside_authorised_localisation_recall_ci": {
+              "point": 0.931034,
+              "ci_low": 0.827586,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_inside_authorised_pixel_f1": 0.697208,
+            "defect_outside_authorised_board_recall": 0.714286,
+            "defect_outside_authorised_board_recall_ci": {
+              "point": 0.714286,
+              "ci_low": 0.535714,
+              "ci_high": 0.892857,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_outside_authorised_localisation_recall": 0.714286,
+            "defect_outside_authorised_localisation_recall_ci": {
+              "point": 0.714286,
+              "ci_low": 0.535714,
+              "ci_high": 0.857143,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_outside_authorised_pixel_f1": 0.688584,
+            "missing_or_partial_detection_rate": 1.0,
+            "missing_or_partial_detection_rate_ci": {
+              "point": 1.0,
+              "ci_low": 1.0,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "missing_change_detection_rate": 1.0,
+            "partial_change_detection_rate": 1.0,
+            "incomplete_note_detection_rate": 0.821429,
+            "incomplete_note_detection_rate_ci": {
+              "point": 0.821429,
+              "ci_low": 0.678571,
+              "ci_high": 0.964286,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "wrong_note_detection_rate": 1.0,
+            "wrong_note_detection_rate_ci": {
+              "point": 1.0,
+              "ci_low": 1.0,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "note_inconsistency_detection_rate": 0.910714,
+            "note_inconsistency_detection_rate_ci": {
+              "point": 0.910714,
+              "ci_low": 0.821429,
+              "ci_high": 0.982143,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            }
+          },
+          "per_hard_case": {
+            "correct_change": {
+              "samples": 29,
+              "target_verdict": "accept",
+              "predicted_reject_count": 0,
+              "decision_accuracy": 1.0,
+              "reject_rate": 0.0,
+              "reject_rate_ci": {
+                "point": 0.0,
+                "ci_low": 0.0,
+                "ci_high": 0.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "missing_authorised_change": {
+              "samples": 29,
+              "target_verdict": "reject",
+              "predicted_reject_count": 29,
+              "decision_accuracy": 1.0,
+              "reject_rate": 1.0,
+              "reject_rate_ci": {
+                "point": 1.0,
+                "ci_low": 1.0,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "partial_change": {
+              "samples": 29,
+              "target_verdict": "reject",
+              "predicted_reject_count": 29,
+              "decision_accuracy": 1.0,
+              "reject_rate": 1.0,
+              "reject_rate_ci": {
+                "point": 1.0,
+                "ci_low": 1.0,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "defect_inside_authorised": {
+              "samples": 29,
+              "target_verdict": "reject",
+              "predicted_reject_count": 27,
+              "decision_accuracy": 0.931034,
+              "reject_rate": 0.931034,
+              "reject_rate_ci": {
+                "point": 0.931034,
+                "ci_low": 0.827586,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "defect_outside_authorised": {
+              "samples": 28,
+              "target_verdict": "reject",
+              "predicted_reject_count": 20,
+              "decision_accuracy": 0.714286,
+              "reject_rate": 0.714286,
+              "reject_rate_ci": {
+                "point": 0.714286,
+                "ci_low": 0.535714,
+                "ci_high": 0.892857,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "incomplete_note": {
+              "samples": 28,
+              "target_verdict": "reject",
+              "predicted_reject_count": 23,
+              "decision_accuracy": 0.821429,
+              "reject_rate": 0.821429,
+              "reject_rate_ci": {
+                "point": 0.821429,
+                "ci_low": 0.678571,
+                "ci_high": 0.964286,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "wrong_note": {
+              "samples": 28,
+              "target_verdict": "reject",
+              "predicted_reject_count": 28,
+              "decision_accuracy": 1.0,
+              "reject_rate": 1.0,
+              "reject_rate_ci": {
+                "point": 1.0,
+                "ci_low": 1.0,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            }
+          },
+          "latency_ms_per_sample": 117.422,
+          "failures": [
+            {
+              "sample_id": "test_0012_incomplete_note",
+              "hard_case": "incomplete_note",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0018_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "scratch",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0025_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0046_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "scratch",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0053_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0054_incomplete_note",
+              "hard_case": "incomplete_note",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0081_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0102_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "scratch",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0122_defect_inside_authorised",
+              "hard_case": "defect_inside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "solder_bridge",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0131_incomplete_note",
+              "hard_case": "incomplete_note",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0158_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "scratch",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0159_incomplete_note",
+              "hard_case": "incomplete_note",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0185_defect_inside_authorised",
+              "hard_case": "defect_inside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "scratch",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0193_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0194_incomplete_note",
+              "hard_case": "incomplete_note",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            }
+          ]
+        },
+        "siamese_eco_ncc_v3": {
+          "method": "siamese_eco_ncc_v3",
+          "samples": 200,
+          "confusion": {
+            "tp_reject": 166,
+            "fp_reject": 0,
+            "tn_accept": 29,
+            "fn_reject": 5
+          },
+          "overall": {
+            "raw_accuracy": 0.975,
+            "balanced_accuracy": 0.98538,
+            "balanced_accuracy_ci": {
+              "point": 0.98538,
+              "ci_low": 0.97076,
+              "ci_high": 0.99711,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "reject_precision": 1.0,
+            "reject_recall": 0.97076,
+            "reject_f1": 0.985163,
+            "reject_f1_ci": {
+              "point": 0.985163,
+              "ci_low": 0.97126,
+              "ci_high": 0.99705,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            }
+          },
+          "headline_metrics": {
+            "correct_change_false_alarm_rate": 0.0,
+            "correct_change_false_alarm_rate_ci": {
+              "point": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_inside_authorised_board_recall": 0.965517,
+            "defect_inside_authorised_board_recall_ci": {
+              "point": 0.965517,
+              "ci_low": 0.896552,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_inside_authorised_localisation_recall": 0.965517,
+            "defect_inside_authorised_localisation_recall_ci": {
+              "point": 0.965517,
+              "ci_low": 0.896552,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_inside_authorised_pixel_f1": 0.669436,
+            "defect_outside_authorised_board_recall": 0.857143,
+            "defect_outside_authorised_board_recall_ci": {
+              "point": 0.857143,
+              "ci_low": 0.714286,
+              "ci_high": 0.964286,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_outside_authorised_localisation_recall": 0.857143,
+            "defect_outside_authorised_localisation_recall_ci": {
+              "point": 0.857143,
+              "ci_low": 0.714286,
+              "ci_high": 0.964286,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_outside_authorised_pixel_f1": 0.555365,
+            "missing_or_partial_detection_rate": 1.0,
+            "missing_or_partial_detection_rate_ci": {
+              "point": 1.0,
+              "ci_low": 1.0,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "missing_change_detection_rate": 1.0,
+            "partial_change_detection_rate": 1.0,
+            "incomplete_note_detection_rate": 1.0,
+            "incomplete_note_detection_rate_ci": {
+              "point": 1.0,
+              "ci_low": 1.0,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "wrong_note_detection_rate": 1.0,
+            "wrong_note_detection_rate_ci": {
+              "point": 1.0,
+              "ci_low": 1.0,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "note_inconsistency_detection_rate": 1.0,
+            "note_inconsistency_detection_rate_ci": {
+              "point": 1.0,
+              "ci_low": 1.0,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            }
+          },
+          "per_hard_case": {
+            "correct_change": {
+              "samples": 29,
+              "target_verdict": "accept",
+              "predicted_reject_count": 0,
+              "decision_accuracy": 1.0,
+              "reject_rate": 0.0,
+              "reject_rate_ci": {
+                "point": 0.0,
+                "ci_low": 0.0,
+                "ci_high": 0.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "missing_authorised_change": {
+              "samples": 29,
+              "target_verdict": "reject",
+              "predicted_reject_count": 29,
+              "decision_accuracy": 1.0,
+              "reject_rate": 1.0,
+              "reject_rate_ci": {
+                "point": 1.0,
+                "ci_low": 1.0,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "partial_change": {
+              "samples": 29,
+              "target_verdict": "reject",
+              "predicted_reject_count": 29,
+              "decision_accuracy": 1.0,
+              "reject_rate": 1.0,
+              "reject_rate_ci": {
+                "point": 1.0,
+                "ci_low": 1.0,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "defect_inside_authorised": {
+              "samples": 29,
+              "target_verdict": "reject",
+              "predicted_reject_count": 28,
+              "decision_accuracy": 0.965517,
+              "reject_rate": 0.965517,
+              "reject_rate_ci": {
+                "point": 0.965517,
+                "ci_low": 0.896552,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "defect_outside_authorised": {
+              "samples": 28,
+              "target_verdict": "reject",
+              "predicted_reject_count": 24,
+              "decision_accuracy": 0.857143,
+              "reject_rate": 0.857143,
+              "reject_rate_ci": {
+                "point": 0.857143,
+                "ci_low": 0.714286,
+                "ci_high": 0.964286,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "incomplete_note": {
+              "samples": 28,
+              "target_verdict": "reject",
+              "predicted_reject_count": 28,
+              "decision_accuracy": 1.0,
+              "reject_rate": 1.0,
+              "reject_rate_ci": {
+                "point": 1.0,
+                "ci_low": 1.0,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "wrong_note": {
+              "samples": 28,
+              "target_verdict": "reject",
+              "predicted_reject_count": 28,
+              "decision_accuracy": 1.0,
+              "reject_rate": 1.0,
+              "reject_rate_ci": {
+                "point": 1.0,
+                "ci_low": 1.0,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            }
+          },
+          "latency_ms_per_sample": 185.993,
+          "failures": [
+            {
+              "sample_id": "test_0025_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0053_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0081_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0122_defect_inside_authorised",
+              "hard_case": "defect_inside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "solder_bridge",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0193_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            }
+          ]
+        },
+        "siamese_eco_ncc_v3_nl_eco": {
+          "method": "siamese_eco_ncc_v3_nl_eco",
+          "samples": 200,
+          "confusion": {
+            "tp_reject": 161,
+            "fp_reject": 7,
+            "tn_accept": 22,
+            "fn_reject": 10
+          },
+          "overall": {
+            "raw_accuracy": 0.915,
+            "balanced_accuracy": 0.850071,
+            "balanced_accuracy_ci": {
+              "point": 0.850071,
+              "ci_low": 0.764497,
+              "ci_high": 0.926981,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "reject_precision": 0.958333,
+            "reject_recall": 0.94152,
+            "reject_f1": 0.949853,
+            "reject_f1_ci": {
+              "point": 0.949853,
+              "ci_low": 0.924409,
+              "ci_high": 0.971595,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            }
+          },
+          "headline_metrics": {
+            "correct_change_false_alarm_rate": 0.241379,
+            "correct_change_false_alarm_rate_ci": {
+              "point": 0.241379,
+              "ci_low": 0.103448,
+              "ci_high": 0.37931,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_inside_authorised_board_recall": 0.896552,
+            "defect_inside_authorised_board_recall_ci": {
+              "point": 0.896552,
+              "ci_low": 0.758621,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_inside_authorised_localisation_recall": 0.862069,
+            "defect_inside_authorised_localisation_recall_ci": {
+              "point": 0.862069,
+              "ci_low": 0.724138,
+              "ci_high": 0.965517,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_inside_authorised_pixel_f1": 0.586886,
+            "defect_outside_authorised_board_recall": 0.892857,
+            "defect_outside_authorised_board_recall_ci": {
+              "point": 0.892857,
+              "ci_low": 0.75,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_outside_authorised_localisation_recall": 0.857143,
+            "defect_outside_authorised_localisation_recall_ci": {
+              "point": 0.857143,
+              "ci_low": 0.714286,
+              "ci_high": 0.964286,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_outside_authorised_pixel_f1": 0.554509,
+            "missing_or_partial_detection_rate": 0.931034,
+            "missing_or_partial_detection_rate_ci": {
+              "point": 0.931034,
+              "ci_low": 0.862069,
+              "ci_high": 0.982759,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "missing_change_detection_rate": 0.965517,
+            "partial_change_detection_rate": 0.896552,
+            "incomplete_note_detection_rate": 1.0,
+            "incomplete_note_detection_rate_ci": {
+              "point": 1.0,
+              "ci_low": 1.0,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "wrong_note_detection_rate": 1.0,
+            "wrong_note_detection_rate_ci": {
+              "point": 1.0,
+              "ci_low": 1.0,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "note_inconsistency_detection_rate": 1.0,
+            "note_inconsistency_detection_rate_ci": {
+              "point": 1.0,
+              "ci_low": 1.0,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            }
+          },
+          "per_hard_case": {
+            "correct_change": {
+              "samples": 29,
+              "target_verdict": "accept",
+              "predicted_reject_count": 7,
+              "decision_accuracy": 0.758621,
+              "reject_rate": 0.241379,
+              "reject_rate_ci": {
+                "point": 0.241379,
+                "ci_low": 0.103448,
+                "ci_high": 0.413793,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "missing_authorised_change": {
+              "samples": 29,
+              "target_verdict": "reject",
+              "predicted_reject_count": 28,
+              "decision_accuracy": 0.965517,
+              "reject_rate": 0.965517,
+              "reject_rate_ci": {
+                "point": 0.965517,
+                "ci_low": 0.896552,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "partial_change": {
+              "samples": 29,
+              "target_verdict": "reject",
+              "predicted_reject_count": 26,
+              "decision_accuracy": 0.896552,
+              "reject_rate": 0.896552,
+              "reject_rate_ci": {
+                "point": 0.896552,
+                "ci_low": 0.758621,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "defect_inside_authorised": {
+              "samples": 29,
+              "target_verdict": "reject",
+              "predicted_reject_count": 26,
+              "decision_accuracy": 0.896552,
+              "reject_rate": 0.896552,
+              "reject_rate_ci": {
+                "point": 0.896552,
+                "ci_low": 0.793103,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "defect_outside_authorised": {
+              "samples": 28,
+              "target_verdict": "reject",
+              "predicted_reject_count": 25,
+              "decision_accuracy": 0.892857,
+              "reject_rate": 0.892857,
+              "reject_rate_ci": {
+                "point": 0.892857,
+                "ci_low": 0.785714,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "incomplete_note": {
+              "samples": 28,
+              "target_verdict": "reject",
+              "predicted_reject_count": 28,
+              "decision_accuracy": 1.0,
+              "reject_rate": 1.0,
+              "reject_rate_ci": {
+                "point": 1.0,
+                "ci_low": 1.0,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "wrong_note": {
+              "samples": 28,
+              "target_verdict": "reject",
+              "predicted_reject_count": 28,
+              "decision_accuracy": 1.0,
+              "reject_rate": 1.0,
+              "reject_rate_ci": {
+                "point": 1.0,
+                "ci_low": 1.0,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            }
+          },
+          "latency_ms_per_sample": 197.423,
+          "failures": [
+            {
+              "sample_id": "test_0003_defect_inside_authorised",
+              "hard_case": "defect_inside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "missing_component",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0017_defect_inside_authorised",
+              "hard_case": "defect_inside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "scratch",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0025_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0037_partial_change",
+              "hard_case": "partial_change",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0051_partial_change",
+              "hard_case": "partial_change",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0053_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0059_defect_inside_authorised",
+              "hard_case": "defect_inside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "reject",
+              "defect_type": "missing_component",
+              "wrong_subtype": null,
+              "reasons": [
+                "outside_unauthorised_change_or_defect",
+                "entry_wrong_note:ECO-01"
+              ]
+            },
+            {
+              "sample_id": "test_0073_defect_inside_authorised",
+              "hard_case": "defect_inside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "scratch",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0081_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0084_correct_change",
+              "hard_case": "correct_change",
+              "gt_verdict": "accept",
+              "pred_verdict": "reject",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": [
+                "inside_authorised_defect:ECO-01"
+              ]
+            },
+            {
+              "sample_id": "test_0098_correct_change",
+              "hard_case": "correct_change",
+              "gt_verdict": "accept",
+              "pred_verdict": "reject",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": [
+                "entry_partial:ECO-01"
+              ]
+            },
+            {
+              "sample_id": "test_0119_correct_change",
+              "hard_case": "correct_change",
+              "gt_verdict": "accept",
+              "pred_verdict": "reject",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": [
+                "entry_partial:ECO-01"
+              ]
+            },
+            {
+              "sample_id": "test_0133_correct_change",
+              "hard_case": "correct_change",
+              "gt_verdict": "accept",
+              "pred_verdict": "reject",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": [
+                "entry_missing:ECO-01"
+              ]
+            },
+            {
+              "sample_id": "test_0154_correct_change",
+              "hard_case": "correct_change",
+              "gt_verdict": "accept",
+              "pred_verdict": "reject",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": [
+                "entry_partial:ECO-01"
+              ]
+            },
+            {
+              "sample_id": "test_0168_correct_change",
+              "hard_case": "correct_change",
+              "gt_verdict": "accept",
+              "pred_verdict": "reject",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": [
+                "entry_partial:ECO-02"
+              ]
+            },
+            {
+              "sample_id": "test_0189_correct_change",
+              "hard_case": "correct_change",
+              "gt_verdict": "accept",
+              "pred_verdict": "reject",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": [
+                "inside_authorised_defect:ECO-01"
+              ]
+            },
+            {
+              "sample_id": "test_0190_missing_authorised_change",
+              "hard_case": "missing_authorised_change",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0191_partial_change",
+              "hard_case": "partial_change",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0193_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "reject",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": [
+                "entry_partial:ECO-01"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "medium": {
+      "registration_stats": {
+        "registration_mode": "fiducial_homography",
+        "methods_used": {
+          "fiducial_homography": 200
+        },
+        "samples_with_measured_residual": 200,
+        "mean_fiducial_residual_px": 0.0358,
+        "max_fiducial_residual_px": 0.053,
+        "p95_fiducial_residual_px": 0.0518
+      },
+      "methods": {
+        "siamese_eco_cnn_v2": {
+          "method": "siamese_eco_cnn_v2",
+          "samples": 200,
+          "confusion": {
+            "tp_reject": 159,
+            "fp_reject": 2,
+            "tn_accept": 27,
+            "fn_reject": 12
+          },
+          "overall": {
+            "raw_accuracy": 0.93,
+            "balanced_accuracy": 0.93043,
+            "balanced_accuracy_ci": {
+              "point": 0.93043,
+              "ci_low": 0.872702,
+              "ci_high": 0.974138,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "reject_precision": 0.987578,
+            "reject_recall": 0.929825,
+            "reject_f1": 0.957831,
+            "reject_f1_ci": {
+              "point": 0.957831,
+              "ci_low": 0.933333,
+              "ci_high": 0.979351,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            }
+          },
+          "headline_metrics": {
+            "correct_change_false_alarm_rate": 0.068966,
+            "correct_change_false_alarm_rate_ci": {
+              "point": 0.068966,
+              "ci_low": 0.0,
+              "ci_high": 0.172414,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_inside_authorised_board_recall": 0.931034,
+            "defect_inside_authorised_board_recall_ci": {
+              "point": 0.931034,
+              "ci_low": 0.827586,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_inside_authorised_localisation_recall": 0.931034,
+            "defect_inside_authorised_localisation_recall_ci": {
+              "point": 0.931034,
+              "ci_low": 0.827586,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_inside_authorised_pixel_f1": 0.510925,
+            "defect_outside_authorised_board_recall": 0.857143,
+            "defect_outside_authorised_board_recall_ci": {
+              "point": 0.857143,
+              "ci_low": 0.714286,
+              "ci_high": 0.964286,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_outside_authorised_localisation_recall": 0.857143,
+            "defect_outside_authorised_localisation_recall_ci": {
+              "point": 0.857143,
+              "ci_low": 0.714286,
+              "ci_high": 0.964286,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_outside_authorised_pixel_f1": 0.674964,
+            "missing_or_partial_detection_rate": 0.982759,
+            "missing_or_partial_detection_rate_ci": {
+              "point": 0.982759,
+              "ci_low": 0.948276,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "missing_change_detection_rate": 1.0,
+            "partial_change_detection_rate": 0.965517,
+            "incomplete_note_detection_rate": 0.821429,
+            "incomplete_note_detection_rate_ci": {
+              "point": 0.821429,
+              "ci_low": 0.678571,
+              "ci_high": 0.964286,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "wrong_note_detection_rate": 1.0,
+            "wrong_note_detection_rate_ci": {
+              "point": 1.0,
+              "ci_low": 1.0,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "note_inconsistency_detection_rate": 0.910714,
+            "note_inconsistency_detection_rate_ci": {
+              "point": 0.910714,
+              "ci_low": 0.821429,
+              "ci_high": 0.982143,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            }
+          },
+          "per_hard_case": {
+            "correct_change": {
+              "samples": 29,
+              "target_verdict": "accept",
+              "predicted_reject_count": 2,
+              "decision_accuracy": 0.931034,
+              "reject_rate": 0.068966,
+              "reject_rate_ci": {
+                "point": 0.068966,
+                "ci_low": 0.0,
+                "ci_high": 0.172414,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "missing_authorised_change": {
+              "samples": 29,
+              "target_verdict": "reject",
+              "predicted_reject_count": 29,
+              "decision_accuracy": 1.0,
+              "reject_rate": 1.0,
+              "reject_rate_ci": {
+                "point": 1.0,
+                "ci_low": 1.0,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "partial_change": {
+              "samples": 29,
+              "target_verdict": "reject",
+              "predicted_reject_count": 28,
+              "decision_accuracy": 0.965517,
+              "reject_rate": 0.965517,
+              "reject_rate_ci": {
+                "point": 0.965517,
+                "ci_low": 0.896552,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "defect_inside_authorised": {
+              "samples": 29,
+              "target_verdict": "reject",
+              "predicted_reject_count": 27,
+              "decision_accuracy": 0.931034,
+              "reject_rate": 0.931034,
+              "reject_rate_ci": {
+                "point": 0.931034,
+                "ci_low": 0.827586,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "defect_outside_authorised": {
+              "samples": 28,
+              "target_verdict": "reject",
+              "predicted_reject_count": 24,
+              "decision_accuracy": 0.857143,
+              "reject_rate": 0.857143,
+              "reject_rate_ci": {
+                "point": 0.857143,
+                "ci_low": 0.714286,
+                "ci_high": 0.964286,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "incomplete_note": {
+              "samples": 28,
+              "target_verdict": "reject",
+              "predicted_reject_count": 23,
+              "decision_accuracy": 0.821429,
+              "reject_rate": 0.821429,
+              "reject_rate_ci": {
+                "point": 0.821429,
+                "ci_low": 0.678571,
+                "ci_high": 0.929464,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "wrong_note": {
+              "samples": 28,
+              "target_verdict": "reject",
+              "predicted_reject_count": 28,
+              "decision_accuracy": 1.0,
+              "reject_rate": 1.0,
+              "reject_rate_ci": {
+                "point": 1.0,
+                "ci_low": 1.0,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            }
+          },
+          "latency_ms_per_sample": 100.967,
+          "failures": [
+            {
+              "sample_id": "test_0012_incomplete_note",
+              "hard_case": "incomplete_note",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0025_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0053_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0054_incomplete_note",
+              "hard_case": "incomplete_note",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0077_correct_change",
+              "hard_case": "correct_change",
+              "gt_verdict": "accept",
+              "pred_verdict": "reject",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": [
+                "outside_unauthorised_change_or_defect"
+              ]
+            },
+            {
+              "sample_id": "test_0081_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0122_defect_inside_authorised",
+              "hard_case": "defect_inside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "solder_bridge",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0131_incomplete_note",
+              "hard_case": "incomplete_note",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0159_incomplete_note",
+              "hard_case": "incomplete_note",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0184_partial_change",
+              "hard_case": "partial_change",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0185_defect_inside_authorised",
+              "hard_case": "defect_inside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "scratch",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0189_correct_change",
+              "hard_case": "correct_change",
+              "gt_verdict": "accept",
+              "pred_verdict": "reject",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": [
+                "outside_unauthorised_change_or_defect"
+              ]
+            },
+            {
+              "sample_id": "test_0193_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0194_incomplete_note",
+              "hard_case": "incomplete_note",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            }
+          ]
+        },
+        "siamese_eco_ncc_v3": {
+          "method": "siamese_eco_ncc_v3",
+          "samples": 200,
+          "confusion": {
+            "tp_reject": 164,
+            "fp_reject": 0,
+            "tn_accept": 29,
+            "fn_reject": 7
+          },
+          "overall": {
+            "raw_accuracy": 0.965,
+            "balanced_accuracy": 0.979532,
+            "balanced_accuracy_ci": {
+              "point": 0.979532,
+              "ci_low": 0.963625,
+              "ci_high": 0.993939,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "reject_precision": 1.0,
+            "reject_recall": 0.959064,
+            "reject_f1": 0.979104,
+            "reject_f1_ci": {
+              "point": 0.979104,
+              "ci_low": 0.96178,
+              "ci_high": 0.991607,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            }
+          },
+          "headline_metrics": {
+            "correct_change_false_alarm_rate": 0.0,
+            "correct_change_false_alarm_rate_ci": {
+              "point": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_inside_authorised_board_recall": 0.931034,
+            "defect_inside_authorised_board_recall_ci": {
+              "point": 0.931034,
+              "ci_low": 0.827586,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_inside_authorised_localisation_recall": 0.931034,
+            "defect_inside_authorised_localisation_recall_ci": {
+              "point": 0.931034,
+              "ci_low": 0.827586,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_inside_authorised_pixel_f1": 0.515441,
+            "defect_outside_authorised_board_recall": 0.857143,
+            "defect_outside_authorised_board_recall_ci": {
+              "point": 0.857143,
+              "ci_low": 0.714286,
+              "ci_high": 0.964286,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_outside_authorised_localisation_recall": 0.857143,
+            "defect_outside_authorised_localisation_recall_ci": {
+              "point": 0.857143,
+              "ci_low": 0.714286,
+              "ci_high": 0.964286,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_outside_authorised_pixel_f1": 0.524142,
+            "missing_or_partial_detection_rate": 0.982759,
+            "missing_or_partial_detection_rate_ci": {
+              "point": 0.982759,
+              "ci_low": 0.948276,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "missing_change_detection_rate": 1.0,
+            "partial_change_detection_rate": 0.965517,
+            "incomplete_note_detection_rate": 1.0,
+            "incomplete_note_detection_rate_ci": {
+              "point": 1.0,
+              "ci_low": 1.0,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "wrong_note_detection_rate": 1.0,
+            "wrong_note_detection_rate_ci": {
+              "point": 1.0,
+              "ci_low": 1.0,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "note_inconsistency_detection_rate": 1.0,
+            "note_inconsistency_detection_rate_ci": {
+              "point": 1.0,
+              "ci_low": 1.0,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            }
+          },
+          "per_hard_case": {
+            "correct_change": {
+              "samples": 29,
+              "target_verdict": "accept",
+              "predicted_reject_count": 0,
+              "decision_accuracy": 1.0,
+              "reject_rate": 0.0,
+              "reject_rate_ci": {
+                "point": 0.0,
+                "ci_low": 0.0,
+                "ci_high": 0.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "missing_authorised_change": {
+              "samples": 29,
+              "target_verdict": "reject",
+              "predicted_reject_count": 29,
+              "decision_accuracy": 1.0,
+              "reject_rate": 1.0,
+              "reject_rate_ci": {
+                "point": 1.0,
+                "ci_low": 1.0,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "partial_change": {
+              "samples": 29,
+              "target_verdict": "reject",
+              "predicted_reject_count": 28,
+              "decision_accuracy": 0.965517,
+              "reject_rate": 0.965517,
+              "reject_rate_ci": {
+                "point": 0.965517,
+                "ci_low": 0.896552,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "defect_inside_authorised": {
+              "samples": 29,
+              "target_verdict": "reject",
+              "predicted_reject_count": 27,
+              "decision_accuracy": 0.931034,
+              "reject_rate": 0.931034,
+              "reject_rate_ci": {
+                "point": 0.931034,
+                "ci_low": 0.827586,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "defect_outside_authorised": {
+              "samples": 28,
+              "target_verdict": "reject",
+              "predicted_reject_count": 24,
+              "decision_accuracy": 0.857143,
+              "reject_rate": 0.857143,
+              "reject_rate_ci": {
+                "point": 0.857143,
+                "ci_low": 0.714286,
+                "ci_high": 0.964286,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "incomplete_note": {
+              "samples": 28,
+              "target_verdict": "reject",
+              "predicted_reject_count": 28,
+              "decision_accuracy": 1.0,
+              "reject_rate": 1.0,
+              "reject_rate_ci": {
+                "point": 1.0,
+                "ci_low": 1.0,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "wrong_note": {
+              "samples": 28,
+              "target_verdict": "reject",
+              "predicted_reject_count": 28,
+              "decision_accuracy": 1.0,
+              "reject_rate": 1.0,
+              "reject_rate_ci": {
+                "point": 1.0,
+                "ci_low": 1.0,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            }
+          },
+          "latency_ms_per_sample": 165.65,
+          "failures": [
+            {
+              "sample_id": "test_0025_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0053_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0081_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0101_defect_inside_authorised",
+              "hard_case": "defect_inside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "scratch",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0122_defect_inside_authorised",
+              "hard_case": "defect_inside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "solder_bridge",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0184_partial_change",
+              "hard_case": "partial_change",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0193_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            }
+          ]
+        },
+        "siamese_eco_ncc_v3_nl_eco": {
+          "method": "siamese_eco_ncc_v3_nl_eco",
+          "samples": 200,
+          "confusion": {
+            "tp_reject": 156,
+            "fp_reject": 5,
+            "tn_accept": 24,
+            "fn_reject": 15
+          },
+          "overall": {
+            "raw_accuracy": 0.9,
+            "balanced_accuracy": 0.869933,
+            "balanced_accuracy_ci": {
+              "point": 0.869933,
+              "ci_low": 0.792133,
+              "ci_high": 0.932316,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "reject_precision": 0.968944,
+            "reject_recall": 0.912281,
+            "reject_f1": 0.939759,
+            "reject_f1_ci": {
+              "point": 0.939759,
+              "ci_low": 0.910204,
+              "ci_high": 0.96298,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            }
+          },
+          "headline_metrics": {
+            "correct_change_false_alarm_rate": 0.172414,
+            "correct_change_false_alarm_rate_ci": {
+              "point": 0.172414,
+              "ci_low": 0.034483,
+              "ci_high": 0.344828,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_inside_authorised_board_recall": 0.896552,
+            "defect_inside_authorised_board_recall_ci": {
+              "point": 0.896552,
+              "ci_low": 0.793103,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_inside_authorised_localisation_recall": 0.793103,
+            "defect_inside_authorised_localisation_recall_ci": {
+              "point": 0.793103,
+              "ci_low": 0.655172,
+              "ci_high": 0.931034,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_inside_authorised_pixel_f1": 0.45198,
+            "defect_outside_authorised_board_recall": 0.857143,
+            "defect_outside_authorised_board_recall_ci": {
+              "point": 0.857143,
+              "ci_low": 0.714286,
+              "ci_high": 0.964286,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_outside_authorised_localisation_recall": 0.857143,
+            "defect_outside_authorised_localisation_recall_ci": {
+              "point": 0.857143,
+              "ci_low": 0.714286,
+              "ci_high": 0.964286,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "defect_outside_authorised_pixel_f1": 0.530111,
+            "missing_or_partial_detection_rate": 0.896552,
+            "missing_or_partial_detection_rate_ci": {
+              "point": 0.896552,
+              "ci_low": 0.810345,
+              "ci_high": 0.965517,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "missing_change_detection_rate": 0.931034,
+            "partial_change_detection_rate": 0.862069,
+            "incomplete_note_detection_rate": 1.0,
+            "incomplete_note_detection_rate_ci": {
+              "point": 1.0,
+              "ci_low": 1.0,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "wrong_note_detection_rate": 0.928571,
+            "wrong_note_detection_rate_ci": {
+              "point": 0.928571,
+              "ci_low": 0.821429,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            },
+            "note_inconsistency_detection_rate": 0.964286,
+            "note_inconsistency_detection_rate_ci": {
+              "point": 0.964286,
+              "ci_low": 0.910714,
+              "ci_high": 1.0,
+              "n_resamples": 1000,
+              "confidence": 0.95
+            }
+          },
+          "per_hard_case": {
+            "correct_change": {
+              "samples": 29,
+              "target_verdict": "accept",
+              "predicted_reject_count": 5,
+              "decision_accuracy": 0.827586,
+              "reject_rate": 0.172414,
+              "reject_rate_ci": {
+                "point": 0.172414,
+                "ci_low": 0.034483,
+                "ci_high": 0.310345,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "missing_authorised_change": {
+              "samples": 29,
+              "target_verdict": "reject",
+              "predicted_reject_count": 27,
+              "decision_accuracy": 0.931034,
+              "reject_rate": 0.931034,
+              "reject_rate_ci": {
+                "point": 0.931034,
+                "ci_low": 0.827586,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "partial_change": {
+              "samples": 29,
+              "target_verdict": "reject",
+              "predicted_reject_count": 25,
+              "decision_accuracy": 0.862069,
+              "reject_rate": 0.862069,
+              "reject_rate_ci": {
+                "point": 0.862069,
+                "ci_low": 0.724138,
+                "ci_high": 0.965517,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "defect_inside_authorised": {
+              "samples": 29,
+              "target_verdict": "reject",
+              "predicted_reject_count": 26,
+              "decision_accuracy": 0.896552,
+              "reject_rate": 0.896552,
+              "reject_rate_ci": {
+                "point": 0.896552,
+                "ci_low": 0.758621,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "defect_outside_authorised": {
+              "samples": 28,
+              "target_verdict": "reject",
+              "predicted_reject_count": 24,
+              "decision_accuracy": 0.857143,
+              "reject_rate": 0.857143,
+              "reject_rate_ci": {
+                "point": 0.857143,
+                "ci_low": 0.714286,
+                "ci_high": 0.964286,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "incomplete_note": {
+              "samples": 28,
+              "target_verdict": "reject",
+              "predicted_reject_count": 28,
+              "decision_accuracy": 1.0,
+              "reject_rate": 1.0,
+              "reject_rate_ci": {
+                "point": 1.0,
+                "ci_low": 1.0,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            },
+            "wrong_note": {
+              "samples": 28,
+              "target_verdict": "reject",
+              "predicted_reject_count": 26,
+              "decision_accuracy": 0.928571,
+              "reject_rate": 0.928571,
+              "reject_rate_ci": {
+                "point": 0.928571,
+                "ci_low": 0.821429,
+                "ci_high": 1.0,
+                "n_resamples": 1000,
+                "confidence": 0.95
+              }
+            }
+          },
+          "latency_ms_per_sample": 179.813,
+          "failures": [
+            {
+              "sample_id": "test_0003_defect_inside_authorised",
+              "hard_case": "defect_inside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "reject",
+              "defect_type": "missing_component",
+              "wrong_subtype": null,
+              "reasons": [
+                "entry_partial:ECO-01"
+              ]
+            },
+            {
+              "sample_id": "test_0017_defect_inside_authorised",
+              "hard_case": "defect_inside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "scratch",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0025_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0044_partial_change",
+              "hard_case": "partial_change",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0051_partial_change",
+              "hard_case": "partial_change",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0053_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0056_correct_change",
+              "hard_case": "correct_change",
+              "gt_verdict": "accept",
+              "pred_verdict": "reject",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": [
+                "outside_unauthorised_change_or_defect"
+              ]
+            },
+            {
+              "sample_id": "test_0059_defect_inside_authorised",
+              "hard_case": "defect_inside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "reject",
+              "defect_type": "missing_component",
+              "wrong_subtype": null,
+              "reasons": [
+                "outside_unauthorised_change_or_defect",
+                "entry_wrong_note:ECO-01"
+              ]
+            },
+            {
+              "sample_id": "test_0073_defect_inside_authorised",
+              "hard_case": "defect_inside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "scratch",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0080_defect_inside_authorised",
+              "hard_case": "defect_inside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0081_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0084_correct_change",
+              "hard_case": "correct_change",
+              "gt_verdict": "accept",
+              "pred_verdict": "reject",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": [
+                "inside_authorised_defect:ECO-01"
+              ]
+            },
+            {
+              "sample_id": "test_0114_partial_change",
+              "hard_case": "partial_change",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0119_correct_change",
+              "hard_case": "correct_change",
+              "gt_verdict": "accept",
+              "pred_verdict": "reject",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": [
+                "entry_partial:ECO-01"
+              ]
+            },
+            {
+              "sample_id": "test_0122_defect_inside_authorised",
+              "hard_case": "defect_inside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "reject",
+              "defect_type": "solder_bridge",
+              "wrong_subtype": null,
+              "reasons": [
+                "entry_wrong_note:ECO-01"
+              ]
+            },
+            {
+              "sample_id": "test_0125_wrong_note",
+              "hard_case": "wrong_note",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": "not_present",
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0127_missing_authorised_change",
+              "hard_case": "missing_authorised_change",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0153_wrong_note",
+              "hard_case": "wrong_note",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": "not_present",
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0168_correct_change",
+              "hard_case": "correct_change",
+              "gt_verdict": "accept",
+              "pred_verdict": "reject",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": [
+                "entry_partial:ECO-02"
+              ]
+            },
+            {
+              "sample_id": "test_0175_correct_change",
+              "hard_case": "correct_change",
+              "gt_verdict": "accept",
+              "pred_verdict": "reject",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": [
+                "entry_missing:ECO-02"
+              ]
+            },
+            {
+              "sample_id": "test_0190_missing_authorised_change",
+              "hard_case": "missing_authorised_change",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0191_partial_change",
+              "hard_case": "partial_change",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": null,
+              "wrong_subtype": null,
+              "reasons": []
+            },
+            {
+              "sample_id": "test_0193_defect_outside_authorised",
+              "hard_case": "defect_outside_authorised",
+              "gt_verdict": "reject",
+              "pred_verdict": "accept",
+              "defect_type": "burn_mark",
+              "wrong_subtype": null,
+              "reasons": []
+            }
+          ]
+        }
+      }
+    }
+  },
+  "nl_eco_parser_metrics_on_medium": {
+    "entries_evaluated": 242,
+    "change_type_accuracy": 1.0,
+    "mean_bbox_iou": 0.779463,
+    "p10_bbox_iou": 0.537366,
+    "mean_parse_confidence": 0.828528
+  },
+  "abstention_tradeoff_on_medium": {
+    "structured_eco": {
+      "mode": "structured_eco",
+      "abstain_threshold": 0.5849,
+      "total_samples": 200,
+      "aurc": 0.012851,
+      "coverage_curve": {
+        "cov_100": {
+          "count": 200,
+          "raw_accuracy": 0.965,
+          "balanced_accuracy": 0.979532,
+          "reject_f1": 0.979104,
+          "correct_change_far": 0.0,
+          "min_confidence": 0.4141,
+          "actual_coverage": 1.0
+        },
+        "cov_90": {
+          "count": 180,
+          "raw_accuracy": 0.961111,
+          "balanced_accuracy": 0.977564,
+          "reject_f1": 0.977049,
+          "correct_change_far": 0.0,
+          "min_confidence": 0.5693,
+          "actual_coverage": 0.9
+        },
+        "cov_80": {
+          "count": 160,
+          "raw_accuracy": 0.96875,
+          "balanced_accuracy": 0.982014,
+          "reject_f1": 0.981685,
+          "correct_change_far": 0.0,
+          "min_confidence": 0.6442,
+          "actual_coverage": 0.8
+        },
+        "cov_70": {
+          "count": 140,
+          "raw_accuracy": 0.985714,
+          "balanced_accuracy": 0.991597,
+          "reject_f1": 0.991525,
+          "correct_change_far": 0.0,
+          "min_confidence": 0.6631,
+          "actual_coverage": 0.7
+        }
+      },
+      "operating_point": {
+        "coverage": 0.87,
+        "abstained_count": 26,
+        "retained_metrics": {
+          "count": 174,
+          "raw_accuracy": 0.965517,
+          "balanced_accuracy": 0.980263,
+          "reject_f1": 0.979866,
+          "correct_change_far": 0.0,
+          "min_confidence": 0.587
+        },
+        "retained_raw_accuracy_ci": {
+          "point": 0.965517,
+          "ci_low": 0.936782,
+          "ci_high": 0.988506,
+          "n_resamples": 1000,
+          "confidence": 0.95
+        },
+        "abstained_error_rate": 0.038462,
+        "retained_error_rate": 0.034483
+      }
+    },
+    "free_text_nl_eco": {
+      "mode": "free_text_nl_eco",
+      "abstain_threshold": 0.5849,
+      "total_samples": 200,
+      "aurc": 0.059991,
+      "coverage_curve": {
+        "cov_100": {
+          "count": 200,
+          "raw_accuracy": 0.9,
+          "balanced_accuracy": 0.869933,
+          "reject_f1": 0.939759,
+          "correct_change_far": 0.172414,
+          "min_confidence": 0.2177,
+          "actual_coverage": 1.0
+        },
+        "cov_90": {
+          "count": 180,
+          "raw_accuracy": 0.894444,
+          "balanced_accuracy": 0.867435,
+          "reject_f1": 0.935154,
+          "correct_change_far": 0.172414,
+          "min_confidence": 0.4715,
+          "actual_coverage": 0.9
+        },
+        "cov_80": {
+          "count": 160,
+          "raw_accuracy": 0.9,
+          "balanced_accuracy": 0.869048,
+          "reject_f1": 0.937984,
+          "correct_change_far": 0.178571,
+          "min_confidence": 0.5163,
+          "actual_coverage": 0.8
+        },
+        "cov_70": {
+          "count": 140,
+          "raw_accuracy": 0.921429,
+          "balanced_accuracy": 0.903017,
+          "reject_f1": 0.951542,
+          "correct_change_far": 0.125,
+          "min_confidence": 0.5681,
+          "actual_coverage": 0.7
+        }
+      },
+      "operating_point": {
+        "coverage": 0.635,
+        "abstained_count": 73,
+        "retained_metrics": {
+          "count": 127,
+          "raw_accuracy": 0.929134,
+          "balanced_accuracy": 0.889144,
+          "reject_f1": 0.95814,
+          "correct_change_far": 0.166667,
+          "min_confidence": 0.587
+        },
+        "retained_raw_accuracy_ci": {
+          "point": 0.929134,
+          "ci_low": 0.88189,
+          "ci_high": 0.968504,
+          "n_resamples": 1000,
+          "confidence": 0.95
+        },
+        "abstained_error_rate": 0.150685,
+        "retained_error_rate": 0.070866
+      }
+    }
+  },
+  "success_bar_evaluation": {
+    "aligned_balanced_accuracy": 0.98538,
+    "medium_perturbed_balanced_accuracy": 0.979532,
+    "medium_perturbed_correct_change_far": 0.0,
+    "meets_aligned_ge_0.95": true,
+    "meets_medium_bal_acc_ge_0.85": true,
+    "meets_medium_far_lt_0.10": true,
+    "passes_all_phase_e_bars": true
+  },
+  "provenance": {
+    "git_commit": "360b66061650666919ee89d84a18c49f0e3981cb",
+    "git_dirty": true,
+    "created_utc": "2027-01-02T09:38:58Z",
+    "command": ".venv/bin/pcb-inspector benchmark-revision-phase-e --scale-1k --output docs/results/revision-phase-e-1k-benchmark.json",
+    "python": "3.12.16",
+    "platform": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "packages": {
+      "pcb-defect-inspector": "0.11.0",
+      "numpy": "2.6.0",
+      "Pillow": "13.0.0",
+      "onnxruntime": "1.32.0"
+    },
+    "dataset": {
+      "version": "revision-eco-pilot-1k (1000 samples, 200 disjoint boards)"
+    },
+    "seed": 42,
+    "arguments": {
+      "dataset_label": "revision-eco-pilot-1k (1000 samples, 200 disjoint boards)",
+      "train_samples": 600,
+      "validation_samples": 200,
+      "test_samples": 200,
+      "n_bootstrap": 1000
+    }
+  }
+}

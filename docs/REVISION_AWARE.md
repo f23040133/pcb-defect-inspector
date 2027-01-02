@@ -120,19 +120,90 @@ Pre-registered Phase C bar on `medium` perturbation (`aligned BalAcc >= 0.95`, `
 
 ---
 
-## 8. Remaining Gap to Paper — Phase D (Physical Real-Board Validation)
+## 8. Phase E: Patch-NCC Outside Head, Natural-Language ECO Notes, Uncertainty Abstention & 1,000-Sample Scale-Up
 
-Phases A–C prove that (1) ECO-conditioned bidirectional verification exposes a `0.750` structural ceiling in spatial masking, and (2) **both** sub-pixel homography registration (`0.036 px`) and augmentation-trained feature-space conditioning (`0.902` medium balanced accuracy vs. `0.500` for every pixel-space baseline) are strictly necessary under camera/lighting jitter.
+Phase E (`src/pcb_defect_inspector/revision_phase_e.py`) directly resolves the Phase C `medium` FAR miss without retuning on test, adds free-text technician ECO parsing, introduces a `"needs_human_review"` abstention band, and validates scaling to 1,000 board-disjoint synthetic samples. **All Phase E experiments remain synthetic-only** (real photographed boards remain Phase D).
+
+### 8.1 Fixing the Phase C FAR Miss: Patch-NCC + Matched-PSF Outside-ECO Head (`siamese_eco_ncc_v3`)
+
+In Phase C, 100% of `correct_change` false alarms came from the outside-ECO raw-RGB detector under bilinear perspective resampling and sensor noise, while the Siamese CNN entry head had `0/6` false rejections. Phase E replaces the outside-ECO head with `outside_eco_patch_ncc_check`: symmetric 3×3 pre-blur matching the bilinear resampling PSF + local 9×9 zero-mean normalized cross-correlation dissimilarity (`1 - ZNCC`, invariant to local affine gain/bias) blended with shift-tolerant RGB difference, sharing the exact same trained Siamese CNN backbone (`74,725` parameters) so the `v2` → `v3` comparison cleanly isolates the outside-ECO head upgrade.
+
+**200-sample pilot (`40` unseen test samples across `8` unseen boards; `docs/results/revision-phase-e-benchmark.json`):**
+
+| Severity | Method | Bal. Acc. (95% CI) | `correct_change` FAR (95% CI) | Raw Acc. | Inside Def. Rec. | Outside Def. Rec. | Miss/Part Rec. | Inc. Note Rec. | Wrong Note Rec. |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `aligned` | `siamese_eco_cnn_v2` (Phase C) | `0.971` (`0.926–1.000`) | `0.000` (`0.000–0.000`) | `0.950` | `0.833` | `0.833` | `1.000` | `1.000` | `1.000` |
+| `aligned` | **`siamese_eco_ncc_v3` (Phase E)** | **`0.971`** (`0.926–1.000`) | **`0.000`** (`0.000–0.000`) | `0.950` | `0.833` | `0.833` | `1.000` | `1.000` | `1.000` |
+| `aligned` | `siamese_eco_ncc_v3_nl_eco` | `0.887` (`0.710–1.000`) | `0.167` (`0.000–0.500`) | `0.925` | `0.833` | `0.833` | `1.000` | `1.000` | `1.000` |
+| `mild` | `siamese_eco_cnn_v2` (Phase C) | `0.985` (`0.953–1.000`) | `0.000` (`0.000–0.000`) | `0.975` | `0.833` | `1.000` | `1.000` | `1.000` | `1.000` |
+| `mild` | **`siamese_eco_ncc_v3` (Phase E)** | **`0.971`** (`0.922–1.000`) | **`0.000`** (`0.000–0.000`) | `0.950` | `0.833` | `0.833` | `1.000` | `1.000` | `1.000` |
+| `mild` | `siamese_eco_ncc_v3_nl_eco` | `0.858` (`0.657–0.973`) | `0.167` (`0.000–0.500`) | `0.875` | `0.667` | `0.833` | `0.917` | `1.000` | `1.000` |
+| `medium` | `siamese_eco_cnn_v2` (Phase C) | `0.902` (`0.722–1.000`) | `0.167` (`0.000–0.500`) ❌ | `0.950` | `0.833` | `1.000` | `1.000` | `1.000` | `1.000` |
+| `medium` | **`siamese_eco_ncc_v3` (Phase E)** | **`0.971`** (`0.926–1.000`) ✅ | **`0.000`** (`0.000–0.000`) ✅ | `0.950` | `0.833` | `0.833` | `1.000` | `1.000` | `1.000` |
+| `medium` | `siamese_eco_ncc_v3_nl_eco` | `0.858` (`0.653–0.972`) | `0.167` (`0.000–0.500`) | `0.875` | `0.667` | `0.833` | `0.917` | `1.000` | `1.000` |
+| `hard` | `siamese_eco_cnn_v2` (Phase C) | `0.667` (`0.500–0.917`) | `0.667` (`0.333–1.000`) | `0.900` | `1.000` | `1.000` | `1.000` | `1.000` | `1.000` |
+| `hard` | **`siamese_eco_ncc_v3` (Phase E)** | **`0.917`** (`0.750–1.000`) | **`0.167`** (`0.000–0.500`) | `0.975` | `1.000` | `1.000` | `1.000` | `1.000` | `1.000` |
+| `hard` | `siamese_eco_ncc_v3_nl_eco` | `0.804` (`0.586–0.986`) | `0.333` (`0.000–0.667`) | `0.900` | `0.833` | `1.000` | `0.917` | `1.000` | `1.000` |
+
+**Phase E pre-registered bar verdict (`aligned >= 0.95`, `medium BalAcc >= 0.85`, `medium FAR < 0.10`):**
+- **200-sample pilot:** **ALL BARS PASSED** — `aligned BalAcc = 0.971`, `medium BalAcc = 0.971` (`+0.069` over Phase C), `medium FAR = 0.000` (`0/6`, down from `0.167`). On `hard` (`±1.2°`, `±10%` brightness, perspective warp), `v3` improves balanced accuracy by **`+0.250`** (`0.667` → `0.917`) and cuts FAR from `0.667` → `0.167`.
+- **Honest tradeoff:** On `mild` and `medium`, the stricter Patch-NCC outside threshold misses 1 of 6 subtle outside defects (`defect_outside_authorised_board_recall = 0.833` vs. `1.000` for `v2`), trading 1 missed defect for eliminating all clean-board false alarms.
+
+### 8.2 Natural-Language Technician ECO Notes (`generate_free_text_eco_note` + `parse_free_text_eco`)
+
+`generate_free_text_eco_note` renders realistic shop-floor notes using 5 paraphrase templates per change type, abbreviations (`DNP`, `chg`, `pkg/val`, `w/`), deterministic typos (`populat`, `silkscren`, `rerout`, `replce`), `±4 px` coordinate rounding across 3 coordinate syntaxes (`box ~[...]`, `x=.. y=..`, `(cx, cy) WxH`), and 10% coarse quadrant hints (`in top-left quadrant`, refined visually via Patch-NCC clustering).
+
+- **Parser accuracy (`medium` test):**
+  - 200-sample pilot (`50` entries): `change_type_accuracy = 1.000`, `mean_bbox_iou = 0.772`, `p10_bbox_iou = 0.501`, `mean_parse_confidence = 0.828`.
+  - 1,000-sample scale-up (`242` entries): `change_type_accuracy = 1.000`, `mean_bbox_iou = 0.779`, `p10_bbox_iou = 0.537`, `mean_parse_confidence = 0.829`.
+- **End-to-end accuracy drop vs. structured JSON ECO (`medium`):**
+  - 200-sample pilot: BalAcc drops `0.971` → `0.858` (**`-0.113`**), raw accuracy `0.950` → `0.875` (`-0.075`), FAR `0.000` → `0.167` (`1/6`).
+  - 1,000-sample scale-up: BalAcc drops `0.980` → `0.870` (**`-0.110`**), raw accuracy `0.965` → `0.900` (`-0.065`), FAR `0.000` → `0.172` (`5/29`).
+  - **Root cause:** Nearly all NL-ECO regressions come from coarse quadrant hints (10% of entries) and `±4 px` bbox jitter shifting the ECO mask slightly off the actual edit, leaving residual pixels outside the parsed mask or clipping an inside-ECO defect.
+
+### 8.3 Uncertainty Quantification & `"needs_human_review"` Abstention Band (`medium`)
+
+`SiameseECOVerifierV3.predict_with_uncertainty` emits per-entry confidence (`CNN_prob × parse_confidence`), outside-head margin confidence, a board-level confidence score, and a 3-way verdict (`accept` / `reject` / `needs_human_review`) calibrated on `validation` only (`15th` percentile of `val_med` board confidence).
+
+| Dataset | ECO Mode | AURC ↓ | 100% Cov. Raw / BalAcc | 90% Cov. Raw / BalAcc | 80% Cov. Raw / BalAcc | 70% Cov. Raw / BalAcc | Frozen Val. Operating Point (`cov`, `ret_acc` [95% CI], `abstained_err` vs. `retained_err`) |
+|---|---|---:|---:|---:|---:|---:|---|
+| 200-sample (`n=40`) | Structured ECO | `0.0039` | `0.950` / `0.971` | **`1.000`** / **`1.000`** | **`1.000`** / **`1.000`** | **`1.000`** / **`1.000`** | `t=0.5095`: `cov=92.5%` (3/40), `ret_acc=0.973` [`0.919–1.000`], `33.3%` vs. `2.7%` err |
+| 200-sample (`n=40`) | Free-text NL-ECO | `0.0601` | `0.875` / `0.858` | `0.861` / `0.850` | `0.906` / `0.944` | `0.929` / `0.957` | `t=0.5095`: `cov=65.0%` (14/40), `ret_acc=0.962` [`0.885–1.000`], `28.6%` vs. `3.8%` err |
+| 1,000-sample (`n=200`) | Structured ECO | `0.0129` | `0.965` / `0.980` | `0.961` / `0.978` | `0.969` / `0.982` | `0.986` / `0.992` | `t=0.5849`: `cov=87.0%` (26/200), `ret_acc=0.966` [`0.937–0.989`], `3.8%` vs. `3.4%` err |
+| 1,000-sample (`n=200`) | Free-text NL-ECO | `0.0600` | `0.900` / `0.870` | `0.894` / `0.867` | `0.900` / `0.869` | `0.921` / `0.903` | `t=0.5849`: `cov=63.5%` (73/200), `ret_acc=0.929` [`0.882–0.969`], `15.1%` vs. `7.1%` err |
+
+**Honest calibration note:** On free-text NL-ECO, abstention works strongly across both 200-sample and 1,000-sample splits (abstained error rate is `2.1×–7.5×` higher than retained error rate) because low parse confidence automatically routes coarse-quadrant notes to human review. On the 1,000-sample structured split (where raw error is already low at `3.5%`, `7/200`), the remaining errors are mostly overconfident CNN misses on thin inside-ECO scratches, so `cov=87%` gives only modest error enrichment (`3.8%` vs. `3.4%`) until post-hoc temperature scaling or ensemble uncertainty is added.
+
+### 8.4 1,000-Sample Board-Disjoint Scale-Up (`600 train / 200 val / 200 test`, `200` unique boards)
+
+To verify that 200-sample findings are not small-sample artefacts, `run_revision_phase_e_scale_1k` generates 1,000 board-disjoint synthetic samples (`120 / 40 / 40` unique boards, `seed_start=800000`, `docs/results/revision-phase-e-1k-benchmark.json`, `epochs=12, augment_copies=1`):
+
+| Severity | Method | Bal. Acc. (95% CI) | `correct_change` FAR (95% CI) | Raw Acc. | Inside Def. Rec. | Outside Def. Rec. | Miss/Part Rec. | Inc. Note Rec. | Wrong Note Rec. |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `aligned` | `siamese_eco_cnn_v2` (Phase C) | `0.956` (`0.934–0.977`) | `0.000` (`0.000–0.000`) | `0.925` | `0.931` | `0.714` | `1.000` | `0.821` | `1.000` |
+| `aligned` | **`siamese_eco_ncc_v3` (Phase E)** | **`0.985`** (`0.971–0.997`) ✅ | **`0.000`** (`0.000–0.000`) ✅ | `0.975` | `0.966` | `0.857` | `1.000` | `1.000` | `1.000` |
+| `aligned` | `siamese_eco_ncc_v3_nl_eco` | `0.850` (`0.764–0.927`) | `0.241` (`0.103–0.379`) | `0.915` | `0.897` | `0.893` | `0.931` | `1.000` | `1.000` |
+| `medium` | `siamese_eco_cnn_v2` (Phase C) | `0.930` (`0.873–0.974`) | `0.069` (`0.000–0.172`) | `0.930` | `0.931` | `0.857` | `0.983` | `0.821` | `1.000` |
+| `medium` | **`siamese_eco_ncc_v3` (Phase E)** | **`0.980`** (`0.964–0.994`) ✅ | **`0.000`** (`0.000–0.000`) ✅ | `0.965` | `0.931` | `0.857` | `0.983` | `1.000` | `1.000` |
+| `medium` | `siamese_eco_ncc_v3_nl_eco` | `0.870` (`0.792–0.932`) | `0.172` (`0.034–0.345`) | `0.900` | `0.897` | `0.857` | `0.897` | `1.000` | `0.929` |
+
+All Phase E conclusions hold — and sharpen — at 5× scale: `siamese_eco_ncc_v3` achieves **`0.000` FAR (`0/29`)** and **`0.980` (`0.964–0.994`)** medium balanced accuracy, outperforming `v2` by **`+0.050` BalAcc** and raising `incomplete_note` recall from `0.821` → `1.000`.
+
+---
+
+## 9. Remaining Gap to Paper — Phase D (Physical Real-Board Validation)
+
+Phases A–C and E prove on synthetic boards (up to 1,000 board-disjoint samples) that (1) ECO-conditioned bidirectional verification overcomes the `0.750` structural ceiling of spatial masking, (2) sub-pixel homography (`0.036 px`) + augmentation-trained feature-space conditioning + Patch-NCC outside detection achieves `0.980` medium balanced accuracy with `0.000` FAR, and (3) free-text technician notes incur a `-0.11` BalAcc gap that can be partially mitigated by confidence-based human-review abstention.
 
 However, **synthetic 2D boards alone are not sufficient for a conference publication.** **Phase D** (physical validation) requires Myan to collect a real photographed dataset of **30–50 paired PCB revisions / controlled rework pairs** under a fixed camera rig with real lighting variation:
 
 1. **Physical pair collection (`Rev-A` vs. `Rev-B`):** photograph bare or populated PCBs before and after real rework (component added, depopulated, resistor/capacitor swapped, jumper wire reroute, silkscreen/label mark) plus deliberate defects (solder bridge, lifted/missing part, scratch/flux burn) inside and outside reworked zones.
-2. **Board-level consent & split protocol:** log `board_id`, lighting condition, and `eco/*.json` using `docs/ANNOTATION_PROTOCOL.md` and `pcb-inspector validate-dataset`.
-3. **Model upgrade for real 3D parallax & outside-ECO robustness:** replace the outside-ECO RGB threshold with a feature-space / patch-NCC outside detector and evaluate zero-shot + few-shot fine-tuning of `SiameseECOVerifier` and mid-layer `DINOv2`/`INP-Former` features on the real 30–50 pair benchmark.
+2. **Board-level consent & split protocol:** log `board_id`, lighting condition, and `eco/*.json` (plus real handwritten/typed technician ECO notes) using `docs/ANNOTATION_PROTOCOL.md` and `pcb-inspector validate-dataset`.
+3. **Real-domain evaluation & calibration:** evaluate zero-shot + few-shot fine-tuning of `SiameseECOVerifierV3` (and mid-layer `DINOv2`/`INP-Former` features) on 3D parallax, specular solder reflections, and real technician wording, plus temperature-scaled uncertainty calibration.
 
 ---
 
-## 9. Reproduction Commands
+## 10. Reproduction Commands
 
 ```bash
 # 1. Export the 200-sample board-disjoint Phase A pilot locally (gitignored)
@@ -151,4 +222,14 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 pcb-inspector benchmark-revision-phase-
   --root data/exported/revision-eco-pilot-v1 \
   --dinov2-model models/dinov2-small-quantized.onnx \
   --output docs/results/revision-phase-c-benchmark.json
+
+# 4. Run Phase E Patch-NCC + NL-ECO + uncertainty abstention benchmark (200-sample pilot)
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 pcb-inspector benchmark-revision-phase-e \
+  --root data/exported/revision-eco-pilot-v1 \
+  --output docs/results/revision-phase-e-benchmark.json
+
+# 5. Run Phase E 1,000-sample board-disjoint scale-up benchmark (600/200/200, 200 boards)
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=4 pcb-inspector benchmark-revision-phase-e \
+  --scale-1k \
+  --output docs/results/revision-phase-e-1k-benchmark.json
 ```
